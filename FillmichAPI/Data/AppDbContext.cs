@@ -13,4 +13,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .HasIndex(user => user.Username)
             .IsUnique();
     }
+
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<Package> Packages => Set<Package>();
+    
 }
