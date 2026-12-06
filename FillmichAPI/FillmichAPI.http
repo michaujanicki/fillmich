@@ -1,0 +1,27 @@
+@FillmichAPI_HostAddress = http://localhost:5186
+@token = paste-access-token-here
+
+### Register a user
+POST {{FillmichAPI_HostAddress}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "student",
+  "password": "a-long-example-password"
+}
+
+### Log in with the same account
+POST {{FillmichAPI_HostAddress}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "student",
+  "password": "a-long-example-password"
+}
+
+### Get the account associated with the token
+GET {{FillmichAPI_HostAddress}}/auth/me
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
