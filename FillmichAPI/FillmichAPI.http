@@ -26,4 +26,43 @@ GET {{FillmichAPI_HostAddress}}/auth/me
 Accept: application/json
 Authorization: Bearer {{token}}
 
+### TODO
+### Change known password
+POST {{FillmichAPI_HostAddress}}/auth/change-password
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "oldPassword": "a-long-example-password",
+  "newPassword": "a-new-long-example-password"
+}
+
+### TODO - after email confirmation procedure implementation
+### Request password reset procedure
+POST {{FillmichAPI_HostAddress}}/auth/reset-password
+Content-Type: application/json
+
+{
+  "email": "studentJan@school.pl"
+}
+
+
+### TODO
+### Request email with confirmation token
+GET {{FillmichAPI_HostAddress}}/auth/confirm-email
+Content-Type: application/json
+Authorization: Bearer {{token}}
+{
+  "email": "studentJan@school.pl"
+}
+### Confirm the email
+POST {{FillmichAPI_HostAddress}}/auth/confirm-email
+Authorization: Bearer {{token}}
+Content-Type: application/json
+{
+  "email": "studentJan@school.pl",
+  "token": "paste-confirmation-token-here"
+}
+
+
 ###
