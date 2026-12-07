@@ -1,12 +1,13 @@
 @FillmichAPI_HostAddress = http://localhost:5186
 @token = paste-access-token-here
 
+
 ### Register a user
 POST {{FillmichAPI_HostAddress}}/auth/register
 Content-Type: application/json
 
 {
-  "username": "student",
+  "email": "student@school.pl",
   "password": "a-long-example-password"
 }
 
@@ -15,7 +16,7 @@ POST {{FillmichAPI_HostAddress}}/auth/login
 Content-Type: application/json
 
 {
-  "username": "student",
+  "email": "student@school.pl",
   "password": "a-long-example-password"
 }
 

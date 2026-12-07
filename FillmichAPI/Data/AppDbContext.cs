@@ -10,7 +10,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<AppUser>()
-            .HasIndex(user => user.Username)
+            .HasIndex(user => user.Email)
             .IsUnique();
     }
 

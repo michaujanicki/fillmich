@@ -51,7 +51,7 @@ public static class JwtAuthenticationExtensions
                     ValidateIssuerSigningKey = true,
                     IssuerSigningKey = jwtSettings.SigningKey,
                     ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
-                    NameClaimType = "name"
+                    NameClaimType = "email"
                 };
             });
         services.AddAuthorization();

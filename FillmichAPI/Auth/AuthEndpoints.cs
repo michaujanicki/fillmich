@@ -20,11 +20,13 @@ public static class AuthEndpoints
             IPasswordHasher<AppUser> passwordHasher,
             CancellationToken cancellationToken) =>
         {
-            var username = request.Username?.Trim().ToLowerInvariant();
-            if (string.IsNullOrWhiteSpace(username) || username.Length is < 3 or > 32)
+            var email = request.Email;
+            if (string.IsNullOrWhiteSpace(email))
             {
-                return Results.BadRequest("Username must be between 3 and 32 characters.");
+                return Results.BadRequest("Email can't be empty");
             }
+
+
 
             if (string.IsNullOrWhiteSpace(request.Password) ||
                 request.Password.Length is < 12 or > 128)
@@ -32,18 +34,18 @@ public static class AuthEndpoints
                 return Results.BadRequest("Password must be between 12 and 128 characters.");
             }
 
-            if (await db.Users.AnyAsync(user => user.Username == username, cancellationToken))
+            if (await db.Users.AnyAsync(user => user.Email == email, cancellationToken))
             {
                 return Results.Conflict("That username is already taken.");
             }
 
-            var user = new AppUser { Username = username };
+            var user = new AppUser { Email = email };
             user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
 
             db.Users.Add(user);
             await db.SaveChangesAsync(cancellationToken);
 
-            return Results.Ok(new { user.Id, user.Username });
+            return Results.Ok(new { user.Id, user.Email });
         });
 
         endpoints.MapPost("/auth/login", async (
@@ -53,10 +55,10 @@ public static class AuthEndpoints
             JwtSettings jwtSettings,
             CancellationToken cancellationToken) =>
         {
-            var username = request.Username?.Trim().ToLowerInvariant();
-            if (string.IsNullOrWhiteSpace(username) || username.Length is < 3 or > 32)
+            var email = request.Email;
+            if (string.IsNullOrWhiteSpace(email)) // TODO: DRY
             {
-                return Results.BadRequest("Username must be between 3 and 32 characters.");
+                return Results.BadRequest("Email can't be empty");
             }
 
             if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length > 128)
@@ -65,7 +67,7 @@ public static class AuthEndpoints
             }
 
             var user = await db.Users.SingleOrDefaultAsync(
-                candidate => candidate.Username == username,
+                candidate => candidate.Email == email,
                 cancellationToken);
 
             if (user is null ||
@@ -79,7 +81,7 @@ public static class AuthEndpoints
             Claim[] claims =
             [
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-                new Claim("name", user.Username)
+                new Claim("email", user.Email)
             ];
             var signingCredentials = new SigningCredentials(
                 jwtSettings.SigningKey,
@@ -108,7 +110,7 @@ public static class AuthEndpoints
 
             var account = await db.Users
                 .Where(candidate => candidate.Id == userId)
-                .Select(candidate => new UserResponse(candidate.Id, candidate.Username))
+                .Select(candidate => new UserResponse(candidate.Id, candidate.Email))
                 .SingleOrDefaultAsync(cancellationToken);
 
             return account is null
