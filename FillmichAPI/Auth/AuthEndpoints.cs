@@ -26,7 +26,13 @@ public static class AuthEndpoints
                 return Results.BadRequest("Email can't be empty");
             }
 
+            var firstName = request.FirstName;
+            if (string.IsNullOrWhiteSpace(firstName))
+            {
+                return Results.BadRequest("First name is required");
+            }
 
+            var lastName = request.LastName;
 
             if (string.IsNullOrWhiteSpace(request.Password) ||
                 request.Password.Length is < 12 or > 128)
@@ -36,16 +42,18 @@ public static class AuthEndpoints
 
             if (await db.Users.AnyAsync(user => user.Email == email, cancellationToken))
             {
-                return Results.Conflict("That username is already taken.");
+                return Results.Conflict("There already exists an user registered with that email.");
             }
 
-            var user = new AppUser { Email = email };
+            var user = new AppUser { Email = email, FirstName = firstName, LastName = lastName };
             user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
 
             db.Users.Add(user);
             await db.SaveChangesAsync(cancellationToken);
 
-            return Results.Ok(new { user.Id, user.Email });
+            UserResponse createdUser = new(user.Id, user.Email, user.FirstName, user.LastName);
+
+            return Results.Ok(createdUser);
         });
 
         endpoints.MapPost("/auth/login", async (
@@ -110,7 +118,7 @@ public static class AuthEndpoints
 
             var account = await db.Users
                 .Where(candidate => candidate.Id == userId)
-                .Select(candidate => new UserResponse(candidate.Id, candidate.Email))
+                .Select(candidate => new UserResponse(candidate.Id, candidate.Email, candidate.FirstName, candidate.LastName))
                 .SingleOrDefaultAsync(cancellationToken);
 
             return account is null
