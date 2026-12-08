@@ -16,5 +16,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Package> Packages => Set<Package>();
-    
+    public DbSet<UnitOfMeasure> UnitsOfMeasure => Set<UnitOfMeasure>();
+
+
 }
