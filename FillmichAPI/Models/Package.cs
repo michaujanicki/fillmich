@@ -4,22 +4,78 @@ public class Package
 {
     public int Id { get; set; }
 
+    public int ProductId { get; set; }
+
     public Product Product { get; set; } = null!;
 
     public int UnitOfMeasureId { get; set; }
 
-    // Unit of measure for the package (e.g. tablets, capsules, milliliters)
-    public UnitOfMeasure UnitOfMeasure { get; set; } = null!;
+    /// <summary>
+    /// Unit of measure for the package (e.g. tablets, capsules, milliliters)
+    /// </summary>
+    public UnitOfMeasure PackageUnitOfMeasure { get; set; } = null!;
 
-    // Number of units sold in the package
-    public int FullCount { get; set; }
+    public decimal DosePerUnit
+    {
+        get;
+        set => field = value > 0
+            ? value
+            : throw new ArgumentOutOfRangeException(
+                nameof(DosePerUnit), value, "DosePerUnit must be positive.");
+    }
 
-    // Number of units left in the package
-    public int CountLeft { get; set; }
+    public  int DoseUnitOfMeasureId { get; set; }
 
-    public int UserId { get; set; }
+    public UnitOfMeasure DoseUnitOfMeasure { get; set; } = null!;
 
-    public AppUser User { get; set; } = null!;
+    /// <summary>
+    /// Gets the number of items remaining.
+    /// </summary>
+    public int CountLeft { get; private set; }
+
+    /// <summary>
+    /// Gets the number of units sold in the package.
+    /// </summary>
+    public int FullCount { get; private set; }
+
+    /// <summary>
+    /// Sets the total and remaining number of units in the package.
+    /// </summary>
+    /// <param name="fullCount">Total number of units sold in a package; must be positive.</param>
+    /// <param name="countLeft">Number of units remaining; must be between zero and <paramref name="fullCount"/>.</param>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown when <paramref name="fullCount"/> is not positive, or
+    /// <paramref name="countLeft"/> is outside the allowed range.
+    /// </exception>
+    public void SetCounts(int fullCount, int countLeft)
+    {
+        if (fullCount <= 0) throw new ArgumentOutOfRangeException(nameof(fullCount), fullCount, "FullCount must be a positive integer.");
+
+        if (countLeft < 0) throw new ArgumentOutOfRangeException(nameof(countLeft), countLeft, "CountLeft cannot be negative.");
+
+        if (countLeft > fullCount) throw new ArgumentOutOfRangeException(nameof(countLeft), countLeft, "CountLeft cannot be greater than FullCount.");
+
+        FullCount = fullCount;
+        CountLeft = countLeft;
+    }
+
+    public int Consume(int consumed)
+    {
+        if (consumed <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(consumed), consumed, "Consumed must be a positive integer.");
+        }
+        if (consumed > CountLeft)
+        {
+            throw new ArgumentOutOfRangeException(nameof(consumed), consumed, "Consumed cannot be greater than CountLeft.");
+        }
+        CountLeft -= consumed;
+        return CountLeft;
+    }
+
+    public int OwnerId { get; set; }
+
+    public AppUser Owner { get; set; } = null!;
 }
 
 // Ta klasa musi być skojarzona z konkretną instancją Product, bo w tym drugim
