@@ -73,6 +73,14 @@ public class Package
         return CountLeft;
     }
 
+    public DateOnly? ExpirationDate { get; set; } = null;
+
+    public string? SerialNumber { get; set; } = null;
+
+    public string? EAN { get; set; } = null;
+
+    public string? LotNumber { get; set; } = null;
+
     public int OwnerId { get; set; }
 
     public AppUser Owner { get; set; } = null!;
