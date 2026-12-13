@@ -15,18 +15,18 @@ public class Package
     /// </summary>
     public UnitOfMeasure PackageUnitOfMeasure { get; set; } = null!;
 
-    public decimal DosePerUnit
-    {
-        get;
-        set => field = value > 0
-            ? value
-            : throw new ArgumentOutOfRangeException(
-                nameof(DosePerUnit), value, "DosePerUnit must be positive.");
-    }
+    // public decimal DosePerUnit
+    // {
+    //     get;
+    //     set => field = value > 0
+    //         ? value
+    //         : throw new ArgumentOutOfRangeException(
+    //             nameof(DosePerUnit), value, "DosePerUnit must be positive.");
+    // }
 
-    public  int DoseUnitOfMeasureId { get; set; }
+    // public  int DoseUnitOfMeasureId { get; set; }
 
-    public UnitOfMeasure DoseUnitOfMeasure { get; set; } = null!;
+    // public UnitOfMeasure DoseUnitOfMeasure { get; set; } = null!;
 
     /// <summary>
     /// Gets the number of items remaining.
