@@ -1,3 +1,4 @@
+using FillmichAPI;
 using FillmichAPI.Auth;
 using FillmichAPI.Data;
 using FillmichAPI.Models;
@@ -17,5 +18,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapAuthEndpoints();
+app.MapEndpoints();
 
 app.Run();

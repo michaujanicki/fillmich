@@ -12,6 +12,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<AppUser>()
             .HasIndex(user => user.Email)
             .IsUnique();
+
+        modelBuilder.Entity<Product>()
+            .HasIndex(product => new { product.RetailName, product.ActiveIngredient })
+            .IsUnique()
+            .HasDatabaseName("UX_Products_RetailName_ActiveIngredient");
     }
 
     public DbSet<Product> Products => Set<Product>();

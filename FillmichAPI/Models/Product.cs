@@ -6,7 +6,7 @@ public class Product
 
     public string RetailName { get; set; } = String.Empty;
 
-    public string? ActiveIngredient { get; set; }
+    public string ActiveIngredient { get; set; } = String.Empty;
 
 }
 

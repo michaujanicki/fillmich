@@ -64,5 +64,14 @@ Content-Type: application/json
   "token": "paste-confirmation-token-here"
 }
 
+### Create or get existing product (requires a valid token)
+POST {{FillmichAPI_HostAddress}}/product
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "retailName": "Produkt testowy",
+  "activeIngredient": null
+}
 
 ###
