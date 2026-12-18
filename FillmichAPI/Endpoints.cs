@@ -80,5 +80,30 @@ public static class Endpoints
 
         })
         .RequireAuthorization();
+
+        endpoints.MapGet("/product/{productId}", async (
+            int productId,
+            AppDbContext db,
+            CancellationToken cancellationToken
+        ) =>
+            {
+                Product? product = await db.Products.SingleOrDefaultAsync(
+                    p => p.Id == productId,
+                    cancellationToken
+                );
+
+                if (product is null)
+                {
+                    return Results.NotFound();
+                }
+
+                return Results.Ok(new ProductResponse(
+                    product.Id,
+                    product.RetailName,
+                    product.ActiveIngredient,
+                    product.EAN
+                ));
+            }
+        ).RequireAuthorization();
     }
 }

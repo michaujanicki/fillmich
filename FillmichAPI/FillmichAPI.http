@@ -1,7 +1,5 @@
 @FillmichAPI_HostAddress = http://localhost:5186
-@token = paste-access-token-here
-
-### Register an user 
+@token = paste-your-token-here
 POST {{FillmichAPI_HostAddress}}/auth/register
 Content-Type: application/json
 
@@ -73,5 +71,11 @@ Authorization: Bearer {{token}}
   "retailName": "Produkt testowy",
   "activeIngredient": null
 }
+###
+@productId = 1
+
+GET {{FillmichAPI_HostAddress}}/product/{{productId}}
+Authorization: Bearer {{token}}
+Accept: application/json
 
 ###

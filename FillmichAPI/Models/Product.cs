@@ -8,7 +8,7 @@ public class Product
 
     public string? ActiveIngredient { get; set; } = String.Empty;
 
-    public string? EAN { get; set; } = null;
+    public string? EAN { get; set; } = String.Empty;
 
 }
 
