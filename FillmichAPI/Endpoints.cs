@@ -23,6 +23,7 @@ public static class Endpoints
             var existingProduct = await db.Products.SingleOrDefaultAsync(
                 p => p.RetailName == product.RetailName
                 && p.ActiveIngredient == (product.ActiveIngredient ?? string.Empty)
+                && p.EAN == (product.EAN ?? string.Empty)
                 ,cancellationToken
             );
 
@@ -37,7 +38,12 @@ public static class Endpoints
                 db.Products.Add(newProductModel);
                 await db.SaveChangesAsync(cancellationToken);
 
-                return Results.Ok(new ProductResponse(newProductModel.Id, newProductModel.RetailName, newProductModel.ActiveIngredient));
+                return Results.Ok(new ProductResponse(
+                    newProductModel.Id,
+                    newProductModel.RetailName,
+                    newProductModel.ActiveIngredient,
+                    newProductModel.EAN
+                ));
 
                 // Po przejściu na PGSQL rozważyć łapanie konkretnego wyjątku naruszenia unikatowości indeksu
                 // żeby w sytuacji jednoczesnej próby zapisu nowego Produktu, drugie z żądań nie wyrzucało wyjątku
@@ -65,7 +71,12 @@ public static class Endpoints
                 // }
             }
 
-            return Results.Ok(new ProductResponse(existingProduct.Id, existingProduct.RetailName, existingProduct.ActiveIngredient));
+            return Results.Ok(new ProductResponse(
+                existingProduct.Id,
+                existingProduct.RetailName,
+                existingProduct.ActiveIngredient,
+                existingProduct.EAN
+            ));
 
         })
         .RequireAuthorization();

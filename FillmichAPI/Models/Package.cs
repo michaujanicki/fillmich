@@ -77,8 +77,6 @@ public class Package
 
     public string? SerialNumber { get; set; } = null;
 
-    public string? EAN { get; set; } = null;
-
     public string? LotNumber { get; set; } = null;
 
     public int OwnerId { get; set; }

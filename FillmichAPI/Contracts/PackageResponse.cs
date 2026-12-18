@@ -8,6 +8,5 @@ public sealed record PackageResponse(
     int? CountLeft,
     DateOnly? ExpirationDate,
     string? SerialNumber,
-    string? EAN,
     string? LotNumber
 );

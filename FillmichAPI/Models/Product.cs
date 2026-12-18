@@ -6,7 +6,9 @@ public class Product
 
     public string RetailName { get; set; } = String.Empty;
 
-    public string ActiveIngredient { get; set; } = String.Empty;
+    public string? ActiveIngredient { get; set; } = String.Empty;
+
+    public string? EAN { get; set; } = null;
 
 }
 
