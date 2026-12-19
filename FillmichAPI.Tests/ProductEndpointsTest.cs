@@ -123,4 +123,34 @@ public sealed class ProductEndpointsTest
         Assert.AreEqual(newProduct.EAN, productResponse.EAN);
     }
 
+    [TestMethod]
+    public async Task CreatingDuplicateProductReturnsExistingProduct()
+    {
+        ProductRequest newProduct = new(
+            RetailName: $"Duplicate Test Product {Guid.NewGuid():N}",
+            ActiveIngredient: "Duplicate Test Ingredient",
+            EAN: "9876543210987"
+        );
+
+        using var firstRequestMessage = new HttpRequestMessage(HttpMethod.Post, "/product");
+        firstRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+        firstRequestMessage.Content = JsonContent.Create(newProduct);
+
+        var firstResponse = await _client!.SendAsync(firstRequestMessage);
+        firstResponse.EnsureSuccessStatusCode();
+
+        var firstProductResponse = await firstResponse.Content.ReadFromJsonAsync<ProductResponse>();
+        Assert.IsNotNull(firstProductResponse, "Expected a valid ProductResponse after creating the first product.");
+
+        var secondRequestMessage = new HttpRequestMessage(HttpMethod.Post, "/product");
+        secondRequestMessage.Headers.Authorization = firstRequestMessage.Headers.Authorization;
+        secondRequestMessage.Content = firstRequestMessage.Content;
+
+        var secondResponse = await _client.SendAsync(secondRequestMessage);
+        secondResponse.EnsureSuccessStatusCode();
+
+        var secondProductResponse = await secondResponse.Content.ReadFromJsonAsync<ProductResponse>();
+        Assert.IsNotNull(secondProductResponse, "Expected a valid ProductResponse after attempting to create a duplicate product.");
+        Assert.AreEqual(firstProductResponse.Id, secondProductResponse.Id, "Expected the same product ID for duplicate creation attempt.");
+    }
 }
