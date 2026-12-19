@@ -32,7 +32,8 @@ public static class Endpoints
                 var newProductModel = new Product
                 {
                     RetailName = product.RetailName,
-                    ActiveIngredient = (product.ActiveIngredient ?? string.Empty)
+                    ActiveIngredient = product.ActiveIngredient ?? string.Empty,
+                    EAN = product.EAN ?? string.Empty
                 };
                 
                 db.Products.Add(newProductModel);
