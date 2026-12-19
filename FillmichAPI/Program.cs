@@ -3,12 +3,13 @@ using FillmichAPI.Auth;
 using FillmichAPI.Data;
 using FillmichAPI.Models;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 
 public class Program
 {
-    public static WebApplication CreateApp(string[] args)
+    public static WebApplication CreateApp(string[] args, string? sqliteFilePath = null)
     {
         var builder = WebApplication.CreateBuilder(args);
 
@@ -17,9 +18,20 @@ public class Program
         var provider = builder.Configuration["Database:Provider"] ?? "Sqlite";
         Console.WriteLine($"Using database provider: {provider}");
 
-        var connectionString =
-            builder.Configuration.GetConnectionString("Default")
-            ?? "Data Source=database.sqlite";
+        string connectionString;
+        if (sqliteFilePath is null)
+        {
+            connectionString = builder.Configuration.GetConnectionString("Default")
+                ?? "Data Source=database.sqlite";
+        }
+        else
+        {
+            var sqliteConnectionStringBuilder = new SqliteConnectionStringBuilder
+            {
+                DataSource = sqliteFilePath
+            };
+            connectionString = sqliteConnectionStringBuilder.ToString();
+        }
 
         builder.Services.AddDbContext<AppDbContext>(options =>
         {
