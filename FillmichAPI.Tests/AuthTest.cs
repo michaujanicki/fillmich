@@ -1,5 +1,6 @@
 using FillmichAPI.Data;
 using FillmichAPI.Auth.Contracts;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -93,5 +94,64 @@ public sealed class AuthTest
         Assert.AreEqual(request.Email, createdUser.Email);
         Assert.AreEqual(request.FirstName, createdUser.FirstName);
         Assert.AreEqual(request.LastName, createdUser.LastName);
+    }
+
+    [TestMethod]
+    public async Task RegisterLoginGetMeReturnsUser()
+    {
+        var client = _client
+            ?? throw new InvalidOperationException("The test client was not initialized.");
+
+        // Create account
+        var registrationRequest = new RegisterRequest(
+            Email: $"jan-{Guid.NewGuid():N}@example.test",
+            Password: "a-long-example-password",
+            FirstName: "Jan",
+            LastName: "Kowalski");
+
+        using var registrationResponse = await client.PostAsJsonAsync(
+            "/auth/register",
+            registrationRequest);
+        Assert.AreEqual(
+            System.Net.HttpStatusCode.OK,
+            registrationResponse.StatusCode);
+
+        // Attempt to access /auth/me without authentication
+        using var unauthenticatedResponse = await client.GetAsync("/auth/me");
+        Assert.AreEqual(
+            System.Net.HttpStatusCode.Unauthorized,
+            unauthenticatedResponse.StatusCode);
+
+        // Log in with the newly created account and obtain an access token
+        var loginRequest = new LoginRequest(
+            registrationRequest.Email,
+            registrationRequest.Password);
+        using var loginResponse = await client.PostAsJsonAsync(
+            "/auth/login",
+            loginRequest);
+        Assert.AreEqual(
+            System.Net.HttpStatusCode.OK,
+            loginResponse.StatusCode);
+
+        var login = await loginResponse.Content.ReadFromJsonAsync<LoginResponse>()
+            ?? throw new AssertFailedException("Expected the login response to contain a token.");
+        Assert.AreEqual("Bearer", login.TokenType);
+        Assert.IsFalse(string.IsNullOrWhiteSpace(login.AccessToken));
+
+        // Use the access token to make an authenticated request to /auth/me
+        using var meRequest = new HttpRequestMessage(HttpMethod.Get, "/auth/me");
+        meRequest.Headers.Authorization =
+            new AuthenticationHeaderValue(login.TokenType, login.AccessToken);
+
+        using var meResponse = await client.SendAsync(meRequest);
+        Assert.AreEqual(
+            System.Net.HttpStatusCode.OK,
+            meResponse.StatusCode);
+
+        var currentUser = await meResponse.Content.ReadFromJsonAsync<UserResponse>()
+            ?? throw new AssertFailedException("Expected /auth/me to return the authenticated user.");
+        Assert.AreEqual(registrationRequest.Email, currentUser.Email);
+        Assert.AreEqual(registrationRequest.FirstName, currentUser.FirstName);
+        Assert.AreEqual(registrationRequest.LastName, currentUser.LastName);
     }
 }
