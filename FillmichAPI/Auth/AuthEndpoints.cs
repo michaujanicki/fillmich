@@ -3,6 +3,7 @@ using System.Security.Claims;
 using FillmichAPI.Auth.Contracts;
 using FillmichAPI.Data;
 using FillmichAPI.Models;
+using FillmichAPI.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -105,22 +106,15 @@ public static class AuthEndpoints
             return Results.Ok(new LoginResponse(accessToken, "Bearer", expiresAt));
         });
 
-        endpoints.MapGet("/auth/me", async Task<Results<Ok<UserResponse>, UnauthorizedHttpResult, NotFound>> (
-            ClaimsPrincipal user,
+        endpoints.MapGet("/auth/me", async (
+            ClaimsPrincipal tokenClaims,
             AppDbContext db,
             CancellationToken cancellationToken) =>
         {
-            var subject = user.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
-            if (!int.TryParse(subject, out var userId))
-            {
-                return TypedResults.Unauthorized();
-            }
-
-            var account = await db.Users
-                .Where(candidate => candidate.Id == userId)
-                .Select(candidate => new UserResponse(candidate.Id, candidate.Email, candidate.FirstName, candidate.LastName))
-                .SingleOrDefaultAsync(cancellationToken);
-
+            AppUser account = null!;
+            try {account = await AuthHelpers.GetUser(tokenClaims, db);}
+            catch (InvalidOperationException e) {return Results.Unauthorized();}
+            if (account is null) {return Results.NotFound();}
             return account is null
                 ? TypedResults.NotFound()
                 : TypedResults.Ok(account);
