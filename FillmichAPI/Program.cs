@@ -1,6 +1,7 @@
 using FillmichAPI;
 using FillmichAPI.Auth;
 using FillmichAPI.Data;
+using FillmichAPI.Data.Seeding;
 using FillmichAPI.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
@@ -38,7 +39,11 @@ public class Program
             switch (provider.ToLowerInvariant())
             {
                 case "sqlite":
-                    options.UseSqlite(connectionString);
+                    // Seeding according to docs: https://learn.microsoft.com/en-us/ef/core/modeling/data-seeding
+                    options.UseSqlite(connectionString)
+                        .UseSeeding((context, _) => UnitOfMeasureSeeder.Seed(context))
+                        .UseAsyncSeeding((context, _, cancellationToken) =>
+                            UnitOfMeasureSeeder.SeedAsync(context, cancellationToken));
                     break;
 
                 // Add the Npgsql EF Core package when you introduce PostgreSQL.
