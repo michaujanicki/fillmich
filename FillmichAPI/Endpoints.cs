@@ -1,7 +1,9 @@
 using FillmichAPI.Contracts;
 using FillmichAPI.Data;
 using FillmichAPI.Models;
+using FillmichAPI.Services;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace FillmichAPI;
 
@@ -9,6 +11,8 @@ public static class Endpoints
 {
     public static void MapEndpoints(this IEndpointRouteBuilder endpoints)
     {
+        // Notatka: użycie "this" oznacza, że jest to tzw. metoda rozszerzająca (extension method) dla interfejsu IEndpointRouteBuilder.
+        // Dzięki temu można wywołać tę metodę na obiekcie implementującym ten interfejs, co używane jest w Program.cs.
         endpoints.MapPost("/product", async (
             ProductRequest product,
             AppDbContext db,
@@ -106,5 +110,28 @@ public static class Endpoints
                 ));
             }
         ).RequireAuthorization();
+
+        endpoints.MapGet("/unit-of-measure", async (
+            ClaimsPrincipal tokenClaims,
+            AppDbContext db,
+            CancellationToken cancellationToken
+        ) =>
+        {
+            AppUser user = null!;
+            try {user = await AuthHelpers.GetUser(tokenClaims, db);}
+            catch (InvalidOperationException e) {return Results.Unauthorized();}
+
+            List<UnitOfMeasureResponse> unitsOfMeasure = await db.UnitsOfMeasure
+                .Where(u => u.BuiltIn || u.OwnerId == user.Id)
+                .Select(u => new UnitOfMeasureResponse(
+                    u.Id,
+                    u.Name,
+                    u.Abbreviation,
+                    u.BuiltIn
+                ))
+                .ToListAsync(cancellationToken);
+            
+            return Results.Ok(unitsOfMeasure);
+        }).RequireAuthorization();
     }
 }
