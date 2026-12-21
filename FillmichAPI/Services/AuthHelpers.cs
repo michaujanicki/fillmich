@@ -8,7 +8,7 @@ namespace FillmichAPI.Services;
 
 public static class AuthHelpers
 {
-    async public static Task<AppUser> GetUser(ClaimsPrincipal tokenClaims, AppDbContext db)
+    async public static Task<AppUser> GetUserAsync(ClaimsPrincipal tokenClaims, AppDbContext db)
     {
         var userIdClaim = tokenClaims.FindFirst(JwtRegisteredClaimNames.Sub);
         if (userIdClaim is null)

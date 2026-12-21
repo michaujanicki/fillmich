@@ -112,7 +112,7 @@ public static class AuthEndpoints
             CancellationToken cancellationToken) =>
         {
             AppUser account = null!;
-            try {account = await AuthHelpers.GetUser(tokenClaims, db);}
+            try {account = await AuthHelpers.GetUserAsync(tokenClaims, db);}
             catch (InvalidOperationException) {return Results.Unauthorized();}
             if (account is null) {return Results.NotFound();}
             return account is null

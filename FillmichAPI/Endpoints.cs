@@ -119,7 +119,7 @@ public static class Endpoints
         ) =>
         {
             AppUser user = null!;
-            try {user = await AuthHelpers.GetUser(tokenClaims, db);}
+            try {user = await AuthHelpers.GetUserAsync(tokenClaims, db);}
             catch (InvalidOperationException) {return Results.Unauthorized();}
 
             UnitOfMeasure uom = await db.UnitsOfMeasure.SingleOrDefaultAsync(
@@ -139,14 +139,14 @@ public static class Endpoints
         }).RequireAuthorization();
 
 
-                endpoints.MapGet("/unit-of-measure", async (
+        endpoints.MapGet("/unit-of-measure", async (
             ClaimsPrincipal tokenClaims,
             AppDbContext db,
             CancellationToken cancellationToken
         ) =>
         {
             AppUser user = null!;
-            try {user = await AuthHelpers.GetUser(tokenClaims, db);}
+            try {user = await AuthHelpers.GetUserAsync(tokenClaims, db);}
             catch (InvalidOperationException) {return Results.Unauthorized();}
 
             List<UnitOfMeasureResponse> unitsOfMeasure = await db.UnitsOfMeasure
@@ -172,7 +172,7 @@ public static class Endpoints
         ) =>
         {
             AppUser user = null!;
-            try {user = await AuthHelpers.GetUser(tokenClaims, db);}
+            try {user = await AuthHelpers.GetUserAsync(tokenClaims, db);}
             catch (InvalidOperationException) {return Results.Unauthorized();}
 
             if (string.IsNullOrWhiteSpace(requestedUom.Name) || string.IsNullOrWhiteSpace(requestedUom.Abbreviation))
@@ -216,7 +216,7 @@ public static class Endpoints
         ) =>
         {
             AppUser user = null!;
-            try {user = await AuthHelpers.GetUser(tokenClaims, db);}
+            try {user = await AuthHelpers.GetUserAsync(tokenClaims, db);}
             catch (InvalidOperationException) {return Results.Unauthorized();}
 
             if (string.IsNullOrWhiteSpace(updatedUom.Name) || string.IsNullOrWhiteSpace(updatedUom.Abbreviation))
@@ -252,5 +252,36 @@ public static class Endpoints
                 existingUom.BuiltIn
             ));
         }).RequireAuthorization();
+
+        endpoints.MapDelete("/unit-of-measure/{unitId}", 
+        async (
+            int unitId,
+            ClaimsPrincipal tokenClaims,
+            AppDbContext db,
+            CancellationToken cancellationToken
+        ) =>
+        {
+            UnitOfMeasure? unitToDelete = await db.UnitsOfMeasure.SingleOrDefaultAsync(
+                u => u.Id == unitId, cancellationToken);
+            
+            if (unitToDelete == null)
+                return Results.NotFound();
+            
+            if (unitToDelete.BuiltIn)
+                return Results.BadRequest("Can't remove built in unit.");
+            
+            AppUser requestingUser = null!;
+            try {requestingUser = await AuthHelpers.GetUserAsync(tokenClaims, db);}
+                catch(InvalidOperationException) {return Results.Unauthorized();}
+            
+            if (unitToDelete.OwnerId != requestingUser.Id)
+                return Results.Unauthorized();
+            
+            db.UnitsOfMeasure.Remove(unitToDelete);
+            await db.SaveChangesAsync(cancellationToken);
+
+            return Results.Ok($"Unit of measure with id={unitId} deleted successfully.");
+        }
+        ).RequireAuthorization();
     }
 }
