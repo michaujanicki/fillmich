@@ -126,6 +126,9 @@ public static class Endpoints
                 u => u.Id == uomId && u.OwnerId == user.Id,
                 cancellationToken
             );
+
+            if (uom is null)
+                return Results.NotFound();
             
             return Results.Ok(new UnitOfMeasureResponse(
                 uom.Id,
