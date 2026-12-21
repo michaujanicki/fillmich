@@ -111,7 +111,8 @@ public static class Endpoints
             }
         ).RequireAuthorization();
 
-        endpoints.MapGet("/unit-of-measure", async (
+        endpoints.MapGet("/unit-of-measure/{uomId}", async (
+            int uomId,
             ClaimsPrincipal tokenClaims,
             AppDbContext db,
             CancellationToken cancellationToken
@@ -119,7 +120,31 @@ public static class Endpoints
         {
             AppUser user = null!;
             try {user = await AuthHelpers.GetUser(tokenClaims, db);}
-            catch (InvalidOperationException e) {return Results.Unauthorized();}
+            catch (InvalidOperationException) {return Results.Unauthorized();}
+
+            UnitOfMeasure uom = await db.UnitsOfMeasure.SingleOrDefaultAsync(
+                u => u.Id == uomId && u.OwnerId == user.Id,
+                cancellationToken
+            );
+            
+            return Results.Ok(new UnitOfMeasureResponse(
+                uom.Id,
+                uom.Name,
+                uom.Abbreviation,
+                uom.BuiltIn
+            ));
+        }).RequireAuthorization();
+
+
+                endpoints.MapGet("/unit-of-measure", async (
+            ClaimsPrincipal tokenClaims,
+            AppDbContext db,
+            CancellationToken cancellationToken
+        ) =>
+        {
+            AppUser user = null!;
+            try {user = await AuthHelpers.GetUser(tokenClaims, db);}
+            catch (InvalidOperationException) {return Results.Unauthorized();}
 
             List<UnitOfMeasureResponse> unitsOfMeasure = await db.UnitsOfMeasure
                 .Where(u => u.BuiltIn || u.OwnerId == user.Id)
@@ -132,6 +157,97 @@ public static class Endpoints
                 .ToListAsync(cancellationToken);
             
             return Results.Ok(unitsOfMeasure);
+        }).RequireAuthorization();
+
+
+
+        endpoints.MapPost("/unit-of-measure", async (
+            UnitOfMeasureRequest requestedUom,
+            ClaimsPrincipal tokenClaims,
+            AppDbContext db,
+            CancellationToken cancellationToken
+        ) =>
+        {
+            AppUser user = null!;
+            try {user = await AuthHelpers.GetUser(tokenClaims, db);}
+            catch (InvalidOperationException) {return Results.Unauthorized();}
+
+            if (string.IsNullOrWhiteSpace(requestedUom.Name) || string.IsNullOrWhiteSpace(requestedUom.Abbreviation))
+                return Results.BadRequest("Name and Abbreviation cannot be empty.");
+            
+            UnitOfMeasure potentialDuplicate = await db.UnitsOfMeasure.SingleOrDefaultAsync(
+                u => u.Abbreviation == requestedUom.Abbreviation
+                    && u.Name == requestedUom.Name
+                    && u.OwnerId == user.Id,
+                cancellationToken
+            );
+            
+            if (potentialDuplicate is not null)
+                return Results.Conflict("A unit of measure with the same name and abbreviation already exists.");
+
+            UnitOfMeasure newUom = new()
+            {
+                Name = requestedUom.Name,
+                Abbreviation = requestedUom.Abbreviation,
+                BuiltIn = false,
+                OwnerId = user.Id
+            };
+
+            db.UnitsOfMeasure.Add(newUom);
+            await db.SaveChangesAsync(cancellationToken);
+            
+            return Results.Ok(new UnitOfMeasureResponse(
+                newUom.Id,
+                newUom.Name,
+                newUom.Abbreviation,
+                newUom.BuiltIn
+            ));
+        }).RequireAuthorization();
+
+        endpoints.MapPatch("/unit-of-measure/{unitId}", async (
+            int unitId,
+            UnitOfMeasureRequest updatedUom,
+            ClaimsPrincipal tokenClaims,
+            AppDbContext db,
+            CancellationToken cancellationToken
+        ) =>
+        {
+            AppUser user = null!;
+            try {user = await AuthHelpers.GetUser(tokenClaims, db);}
+            catch (InvalidOperationException) {return Results.Unauthorized();}
+
+            if (string.IsNullOrWhiteSpace(updatedUom.Name) || string.IsNullOrWhiteSpace(updatedUom.Abbreviation))
+                return Results.BadRequest("Name and Abbreviation cannot be empty.");
+
+            UnitOfMeasure? existingUom = await db.UnitsOfMeasure.SingleOrDefaultAsync(
+                u => u.Id == unitId && u.OwnerId == user.Id,
+                cancellationToken
+            );
+
+            if (existingUom is null)
+                return Results.NotFound();
+            
+            UnitOfMeasure? potentialDuplicate = await db.UnitsOfMeasure.SingleOrDefaultAsync(
+                u => u.Abbreviation == updatedUom.Abbreviation
+                    && u.Name == updatedUom.Name
+                    && u.OwnerId == user.Id,
+                cancellationToken
+            );
+
+            if (potentialDuplicate is not null && potentialDuplicate.Id != existingUom.Id)
+                return Results.Conflict("A unit of measure with the same name and abbreviation already exists.");
+
+            existingUom.Name = updatedUom.Name;
+            existingUom.Abbreviation = updatedUom.Abbreviation;
+
+            await db.SaveChangesAsync(cancellationToken);
+
+            return Results.Ok(new UnitOfMeasureResponse(
+                existingUom.Id,
+                existingUom.Name,
+                existingUom.Abbreviation,
+                existingUom.BuiltIn
+            ));
         }).RequireAuthorization();
     }
 }

@@ -78,4 +78,40 @@ GET {{FillmichAPI_HostAddress}}/product/{{productId}}
 Authorization: Bearer {{token}}
 Accept: application/json
 
+### Get list ofavailable (both built-in and owned by user) units of measure. 
+
+GET {{FillmichAPI_HostAddress}}/unit-of-measure
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Get unit of measure by ID
+@unitOfMeasureId = 1
+GET {{FillmichAPI_HostAddress}}/unit-of-measure/{{unitOfMeasureId}}
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Create a new, user owned, unit of measure
+POST {{FillmichAPI_HostAddress}}/unit-of-measure
+Content-Type: application/json
+Authorization: Bearer {{token}}
+{
+  "name": "Custom Unit",
+  "abbreviation": "CU"
+}
+
+### Update an existing unit of measure
+@unitOfMeasureId = 8
+PUT {{FillmichAPI_HostAddress}}/unit-of-measure/{{unitOfMeasureId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+{
+  "name": "Updated Custom Unit",
+  "abbreviation": "UCU"
+}
+
+### Delete an existing unit of measure - TODO
+@unitOfMeasureId = 8
+DELETE {{FillmichAPI_HostAddress}}/unit-of-measure/{{unitOfMeasureId}}
+Authorization: Bearer {{token}}
+
 ###

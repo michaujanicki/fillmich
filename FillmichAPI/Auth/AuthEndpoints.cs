@@ -113,7 +113,7 @@ public static class AuthEndpoints
         {
             AppUser account = null!;
             try {account = await AuthHelpers.GetUser(tokenClaims, db);}
-            catch (InvalidOperationException e) {return Results.Unauthorized();}
+            catch (InvalidOperationException) {return Results.Unauthorized();}
             if (account is null) {return Results.NotFound();}
             return account is null
                 ? TypedResults.NotFound()
