@@ -4,6 +4,7 @@ using FillmichAPI.Auth.Contracts;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -34,13 +35,17 @@ public sealed class ProductEndpointsTest
         // Initialize the WebApplicationFactory with a custom configuration for testing
         var factory = new WebApplicationFactory<Program>()
             .WithWebHostBuilder(builder =>
+            {
                 builder.ConfigureAppConfiguration((_, configuration) =>
                     configuration.AddInMemoryCollection(new Dictionary<string, string?>
                     {
                         ["Database:Provider"] = "Sqlite",
-                        ["ConnectionStrings:Default"] = $"Data Source={sqlitePath}",
                         ["Jwt:Key"] = "0123456789abcdef0123456789abcdef"
-                    })));
+                    }));
+                builder.ConfigureServices(services =>
+                    services.AddDbContext<AppDbContext>(options =>
+                        options.UseSqlite($"Data Source={sqlitePath}")));
+            });
         _factory = factory;
 
         await using var scope = factory.Services.CreateAsyncScope();
