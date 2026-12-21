@@ -34,13 +34,17 @@ public class UnitOfMeasureTest
         // Initialize the WebApplicationFactory with a custom configuration for testing
         var factory = new WebApplicationFactory<Program>()
             .WithWebHostBuilder(builder =>
+            {
                 builder.ConfigureAppConfiguration((_, configuration) =>
                     configuration.AddInMemoryCollection(new Dictionary<string, string?>
                     {
                         ["Database:Provider"] = "Sqlite",
-                        ["ConnectionStrings:Default"] = $"Data Source={sqlitePath}",
                         ["Jwt:Key"] = "0123456789abcdef0123456789abcdef"
-                    })));
+                    }));
+                builder.ConfigureServices(services =>
+                    services.AddDbContext<AppDbContext>(options =>
+                        options.UseSqlite($"Data Source={sqlitePath}")));
+            });
         _factory = factory;
 
         await using var scope = factory.Services.CreateAsyncScope();
@@ -118,5 +122,222 @@ public class UnitOfMeasureTest
                 "jednostka międzynarodowa|IU|True"
             },
             units.Select(unit => $"{unit.Name}|{unit.Abbreviation}|{unit.BuiltIn}").ToArray());
+    }
+
+    [TestMethod]
+    public async Task CreateValidUomTest()
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+
+        UnitOfMeasureRequest newUom = new(
+            Name: $"Test UOM {Guid.NewGuid():N}",
+            Abbreviation: "TUOM"
+        );
+
+        using HttpRequestMessage request = new(HttpMethod.Post, "/unit-of-measure");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+        request.Content = JsonContent.Create(newUom);
+
+        HttpResponseMessage response = await _client.SendAsync(request);
+
+        Assert.AreEqual(System.Net.HttpStatusCode.OK, response.StatusCode, "Expected OK response for creating a new unit of measure.");
+
+        UnitOfMeasureResponse responseUom = await response.Content.ReadFromJsonAsync<UnitOfMeasureResponse>();
+
+        Assert.IsNotNull(responseUom, "Expected a valid UnitOfMeasureResponse after creating a new unit of measure.");
+        Assert.AreEqual(newUom.Name, responseUom.Name);
+        Assert.AreEqual(newUom.Abbreviation, responseUom.Abbreviation);
+        Assert.IsFalse(responseUom.BuiltIn, "Expected a non-built-in unit of measure.");
+        
+        // Getting created UoM by ID
+        using HttpRequestMessage getRequest = new(HttpMethod.Get, $"/unit-of-measure/{responseUom.Id}");
+        getRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+        HttpResponseMessage getResponse = await _client.SendAsync(getRequest);
+        Assert.AreEqual(System.Net.HttpStatusCode.OK, getResponse.StatusCode, "Expected OK response for getting the created unit of measure.");
+        UnitOfMeasureResponse getResponseUom = await getResponse.Content.ReadFromJsonAsync<UnitOfMeasureResponse>();
+        Assert.IsNotNull(getResponseUom, "Expected a valid UnitOfMeasureResponse after getting the created unit of measure.");
+        Assert.AreEqual(responseUom.Name, getResponseUom.Name);
+        Assert.AreEqual(responseUom.Abbreviation, getResponseUom.Abbreviation);
+        Assert.AreEqual(responseUom.BuiltIn, getResponseUom.BuiltIn);
+    }
+
+    [TestMethod]
+    public async Task CreateInvalidUomTest()
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+
+        UnitOfMeasureRequest newUomWithoutName = new(
+            Name: "",
+            Abbreviation: "TUOM"
+        );
+
+        UnitOfMeasureRequest newUomWithoutAbbreviation = new(
+            Name: $"Test UOM {Guid.NewGuid():N}",
+            Abbreviation: ""
+        );
+
+        using HttpRequestMessage requestNoName = new(HttpMethod.Post, "/unit-of-measure");
+        requestNoName.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+        requestNoName.Content = JsonContent.Create(newUomWithoutName);
+
+        HttpResponseMessage responseNoName = await _client.SendAsync(requestNoName);
+
+        using HttpRequestMessage requestNoAbbreviation = new(HttpMethod.Post, "/unit-of-measure");
+        requestNoAbbreviation.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+        requestNoAbbreviation.Content = JsonContent.Create(newUomWithoutAbbreviation);
+
+        HttpResponseMessage responseNoAbbreviation = await _client.SendAsync(requestNoAbbreviation);
+
+        Assert.AreEqual(System.Net.HttpStatusCode.BadRequest, responseNoName.StatusCode, "Expected BadRequest response for creating a new unit of measure without a name.");
+
+        Assert.AreEqual(System.Net.HttpStatusCode.BadRequest, responseNoAbbreviation.StatusCode, "Expected BadRequest response for creating a new unit of measure without an abbreviation.");
+    }
+
+    [TestMethod]
+    public async Task CreateDuplicateUomTest()
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+
+        UnitOfMeasureRequest newUom = new(
+            Name: $"Test UOM {Guid.NewGuid():N}",
+            Abbreviation: "TUOM"
+        );
+
+        using HttpRequestMessage request = new(HttpMethod.Post, "/unit-of-measure");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+        request.Content = JsonContent.Create(newUom);
+
+        HttpResponseMessage response = await _client.SendAsync(request);
+
+        Assert.AreEqual(System.Net.HttpStatusCode.OK, response.StatusCode, "Expected OK response for creating a new unit of measure.");
+
+        UnitOfMeasureResponse responseUom = await response.Content.ReadFromJsonAsync<UnitOfMeasureResponse>();
+
+        Assert.IsNotNull(responseUom, "Expected a valid UnitOfMeasureResponse after creating a new unit of measure.");
+        Assert.AreEqual(newUom.Name, responseUom.Name);
+        Assert.AreEqual(newUom.Abbreviation, responseUom.Abbreviation);
+        Assert.IsFalse(responseUom.BuiltIn, "Expected a non-built-in unit of measure.");
+
+        // Try to create the same unit of measure again
+        using HttpRequestMessage requestDuplicate = new(HttpMethod.Post, "/unit-of-measure");
+        requestDuplicate.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+        requestDuplicate.Content = JsonContent.Create(newUom);
+
+        HttpResponseMessage responseDuplicate = await _client.SendAsync(requestDuplicate);
+
+        Assert.AreEqual(System.Net.HttpStatusCode.Conflict, responseDuplicate.StatusCode, "Expected Conflict response for creating a duplicate unit of measure.");
+    }
+
+
+    [TestMethod]
+    public async Task UpdatingUomValidTest()
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+
+        UnitOfMeasureRequest newUom = new(
+            Name: $"Test UOM {Guid.NewGuid():N}",
+            Abbreviation: "TUOM"
+        );
+
+        using HttpRequestMessage request = new(HttpMethod.Post, "/unit-of-measure");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+        request.Content = JsonContent.Create(newUom);
+
+        HttpResponseMessage response = await _client.SendAsync(request);
+
+        Assert.AreEqual(System.Net.HttpStatusCode.OK, response.StatusCode, "Expected OK response for creating a new unit of measure.");
+
+        UnitOfMeasureResponse responseUom = await response.Content.ReadFromJsonAsync<UnitOfMeasureResponse>();
+
+        Assert.IsNotNull(responseUom, "Expected a valid UnitOfMeasureResponse after creating a new unit of measure.");
+        Assert.AreEqual(newUom.Name, responseUom.Name);
+        Assert.AreEqual(newUom.Abbreviation, responseUom.Abbreviation);
+        Assert.IsFalse(responseUom.BuiltIn, "Expected a non-built-in unit of measure.");
+
+        // Update the unit of measure
+        UnitOfMeasureRequest updatedUom = new(
+            Name: $"Updated Test UOM {Guid.NewGuid():N}",
+            Abbreviation: "UTUOM"
+        );
+
+        using HttpRequestMessage updateRequest = new(HttpMethod.Patch, $"/unit-of-measure/{responseUom.Id}");
+        updateRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+        updateRequest.Content = JsonContent.Create(updatedUom);
+
+        HttpResponseMessage updateResponse = await _client.SendAsync(updateRequest);
+
+        Assert.AreEqual(System.Net.HttpStatusCode.OK, updateResponse.StatusCode, "Expected OK response for updating the unit of measure.");
+
+        UnitOfMeasureResponse updatedResponseUom = await updateResponse.Content.ReadFromJsonAsync<UnitOfMeasureResponse>();
+
+        Assert.IsNotNull(updatedResponseUom, "Expected a valid UnitOfMeasureResponse after updating the unit of measure.");
+        Assert.AreEqual(updatedUom.Name, updatedResponseUom.Name);
+        Assert.AreEqual(updatedUom.Abbreviation, updatedResponseUom.Abbreviation);
+    }
+
+        [TestMethod]
+    public async Task UpdatingUomInvalidTest()
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+
+        UnitOfMeasureRequest newUom = new(
+            Name: $"Test UOM {Guid.NewGuid():N}",
+            Abbreviation: "TUOM"
+        );
+
+        using HttpRequestMessage request = new(HttpMethod.Post, "/unit-of-measure");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+        request.Content = JsonContent.Create(newUom);
+
+        HttpResponseMessage response = await _client.SendAsync(request);
+
+        Assert.AreEqual(System.Net.HttpStatusCode.OK, response.StatusCode, "Expected OK response for creating a new unit of measure.");
+
+        UnitOfMeasureResponse firstResponseUom = await response.Content.ReadFromJsonAsync<UnitOfMeasureResponse>();
+
+        Assert.IsNotNull(firstResponseUom, "Expected a valid UnitOfMeasureResponse after creating a new unit of measure.");
+        Assert.AreEqual(newUom.Name, firstResponseUom.Name);
+        Assert.AreEqual(newUom.Abbreviation, firstResponseUom.Abbreviation);
+        Assert.IsFalse(firstResponseUom.BuiltIn, "Expected a non-built-in unit of measure.");
+
+        // Update the unit of measure - no name provided
+        UnitOfMeasureRequest updatedNoNameUom = new(
+            Name: "",
+            Abbreviation: "UTUOM"
+        );
+
+        using HttpRequestMessage updateRequestNoName = new(HttpMethod.Patch, $"/unit-of-measure/{firstResponseUom.Id}");
+        updateRequestNoName.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+        updateRequestNoName.Content = JsonContent.Create(updatedNoNameUom);
+
+        HttpResponseMessage updateResponse = await _client.SendAsync(updateRequestNoName);
+
+        Assert.AreEqual(System.Net.HttpStatusCode.BadRequest, updateResponse.StatusCode, "Expected BadRequest response for updating the unit of measure with an empty name.");
+
+        // Update the unit of measure - no abbreviation provided
+        UnitOfMeasureRequest updatedNoAbbrUom = new(
+            Name: newUom.Name,
+            Abbreviation: ""
+        );
+
+        using HttpRequestMessage updateRequestNoAbbr = new(HttpMethod.Patch, $"/unit-of-measure/{firstResponseUom.Id}");
+        updateRequestNoAbbr.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+        updateRequestNoAbbr.Content = JsonContent.Create(updatedNoAbbrUom);
+
+        updateResponse = await _client.SendAsync(updateRequestNoAbbr);
+
+        Assert.AreEqual(System.Net.HttpStatusCode.BadRequest, updateResponse.StatusCode, "Expected BadRequest response for updating the unit of measure with an empty abbreviation.");
+
+        using HttpRequestMessage getRequest = new(HttpMethod.Get, $"/unit-of-measure/{firstResponseUom.Id}");
+        getRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+
+        HttpResponseMessage getResponse = await _client.SendAsync(getRequest);
+
+        Assert.AreEqual(System.Net.HttpStatusCode.OK, getResponse.StatusCode, "Expected OK response for getting created unit of measure.");
+
+        UnitOfMeasureResponse getResponseUom = await getResponse.Content.ReadFromJsonAsync<UnitOfMeasureResponse>();
+        Assert.IsNotNull(getResponseUom, "Expected a valid UnitOfMeasureResponse after getting the created unit of measure.");
+        Assert.AreEqual(firstResponseUom.Name, getResponseUom.Name, "Name should not have changed after failed update attempts.");
+        Assert.AreEqual(firstResponseUom.Abbreviation, getResponseUom.Abbreviation, "Abbreviation should not have changed after failed update attempts.");
     }
 }
