@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Http;
 
 namespace FillmichAPI.Tests;
 
@@ -339,5 +340,71 @@ public class UnitOfMeasureTest
         Assert.IsNotNull(getResponseUom, "Expected a valid UnitOfMeasureResponse after getting the created unit of measure.");
         Assert.AreEqual(firstResponseUom.Name, getResponseUom.Name, "Name should not have changed after failed update attempts.");
         Assert.AreEqual(firstResponseUom.Abbreviation, getResponseUom.Abbreviation, "Abbreviation should not have changed after failed update attempts.");
+    }
+
+
+    [TestMethod]
+    public async Task DeleteBuiltInUomIsNotPossible()
+    {
+        HttpRequestMessage requestGetAll = new(HttpMethod.Get, "/unit-of-measure");
+        requestGetAll.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+
+        HttpResponseMessage responseGetAll = await _client.SendAsync(requestGetAll);
+        responseGetAll.EnsureSuccessStatusCode();
+
+        List<UnitOfMeasureResponse> availableUoms = await responseGetAll.Content.ReadFromJsonAsync<List<UnitOfMeasureResponse>>();
+
+        var query = from uom in availableUoms
+                        where uom.BuiltIn select uom;
+
+        UnitOfMeasureResponse builtInUom = query.First();
+
+        HttpRequestMessage deletionRequest = new(HttpMethod.Delete, $"/unit-of-measure/{builtInUom.Id}");
+        deletionRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+
+        HttpResponseMessage deletionResponse = await _client.SendAsync(deletionRequest);
+
+        Assert.IsFalse(deletionResponse.IsSuccessStatusCode);
+    }
+
+    [TestMethod]
+    public async Task DeleteOwnedUomIsPossible()
+    {
+        // Create valid UoM
+        await using var scope = _factory.Services.CreateAsyncScope();
+
+        UnitOfMeasureRequest newUom = new(
+            Name: $"Test UOM {Guid.NewGuid():N}",
+            Abbreviation: "TUOM"
+        );
+
+        using HttpRequestMessage creationRequest = new(HttpMethod.Post, "/unit-of-measure");
+        creationRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+        creationRequest.Content = JsonContent.Create(newUom);
+
+        HttpResponseMessage response = await _client.SendAsync(creationRequest);
+
+        Assert.AreEqual(System.Net.HttpStatusCode.OK, response.StatusCode, "Expected OK response for creating a new unit of measure.");
+
+        UnitOfMeasureResponse responseUom = await response.Content.ReadFromJsonAsync<UnitOfMeasureResponse>();
+
+        Assert.IsNotNull(responseUom, "Expected a valid UnitOfMeasureResponse after creating a new unit of measure.");
+
+        // Try to delete it
+
+        using HttpRequestMessage deletionRequest = new(HttpMethod.Delete, $"/unit-of-measure/{responseUom.Id}");
+        deletionRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+
+        HttpResponseMessage deletionResponse = await _client.SendAsync(deletionRequest);
+
+        Assert.IsTrue(deletionResponse.IsSuccessStatusCode, "Failed to delete owned unit of measure.");
+
+        // Check if it's not there anymore
+        using HttpRequestMessage getDeletedRequest = new(HttpMethod.Get, $"/unit-of-measure/{responseUom.Id}");
+        getDeletedRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+
+        HttpResponseMessage getDeletedResponse = await _client.SendAsync(getDeletedRequest);
+
+        Assert.IsFalse(getDeletedResponse.IsSuccessStatusCode, "Getting deleted UoM should be impossible.");
     }
 }
