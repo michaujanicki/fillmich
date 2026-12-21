@@ -78,19 +78,22 @@ GET {{FillmichAPI_HostAddress}}/product/{{productId}}
 Authorization: Bearer {{token}}
 Accept: application/json
 
-### Get list ofavailable (both built-in and owned by user) units of measure. 
+### Get list of available (both built-in and owned by user) units of measure. 
 
 GET {{FillmichAPI_HostAddress}}/unit-of-measure
 Authorization: Bearer {{token}}
 Accept: application/json
 
+
 ### Get unit of measure by ID
+
 @unitOfMeasureId = 1
 GET {{FillmichAPI_HostAddress}}/unit-of-measure/{{unitOfMeasureId}}
 Authorization: Bearer {{token}}
 Accept: application/json
 
 ### Create a new, user owned, unit of measure
+
 POST {{FillmichAPI_HostAddress}}/unit-of-measure
 Content-Type: application/json
 Authorization: Bearer {{token}}
@@ -100,6 +103,7 @@ Authorization: Bearer {{token}}
 }
 
 ### Update an existing unit of measure
+
 @unitOfMeasureId = 8
 PUT {{FillmichAPI_HostAddress}}/unit-of-measure/{{unitOfMeasureId}}
 Content-Type: application/json
@@ -109,9 +113,70 @@ Authorization: Bearer {{token}}
   "abbreviation": "UCU"
 }
 
-### Delete an existing unit of measure - TODO
+### Delete an existing unit of measure
+
 @unitOfMeasureId = 8
 DELETE {{FillmichAPI_HostAddress}}/unit-of-measure/{{unitOfMeasureId}}
 Authorization: Bearer {{token}}
+
+### Create new Package (must be referencing existing Product) - TODO
+
+@productId = 1
+
+POST {{FillmichAPI_HostAddress}}/package
+Content-Type: application/json
+Authorization: Bearer {{token}}
+{
+  "productId": {{productId}},
+  "fullCount": 100,
+  "countLeft": 100,
+  "expirationDate": "2026-12-31",
+  "serialNumber": "SN123456789",
+  "lotNumber": "LOT987654321"
+}
+
+### Get a list of all owned Packages - TODO
+
+GET {{FillmichAPI_HostAddress}}/package
+Authorization: Bearer {{token}}
+
+### Get package by ID
+
+@packageId = 1
+
+GET {{FillmichAPI_HostAddress}}/package/{{packageId}}
+Authorization: Bearer {{token}}
+
+### Update Package - TODO
+
+@packageId = 1
+@productId = 1
+
+PATCH {{FillmichAPI_HostAddress}}/package/{{packageId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+{
+  "productId": {{productId}},
+  "fullCount": 100,
+  "countLeft": 100,
+  "expirationDate": "2027-12-31",
+  "serialNumber": "SN123456789",
+  "lotNumber": "LOT987654321"
+}
+
+### Delete Package - TODO
+@packageId = 1
+
+DELETE  {{FillmichAPI_HostAddress}}/package/{{packageId}}
+Authorization: Bearer {{token}}
+
+### Consume - decrease countLeft by a defined count - TODO
+
+POST {{FillmichAPI_HostAddress}}/package/{{packageId}}/consume
+Content-Type: application/json
+Authorization: Bearer {{token}}
+{
+  "amount": 1
+}
 
 ###
