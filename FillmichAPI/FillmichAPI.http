@@ -1,5 +1,5 @@
 @FillmichAPI_HostAddress = http://localhost:5186
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJzdHVkZW50SmFuQHNjaG9vbC5wbCIsImV4cCI6MTc5ODAzODAxNSwiaXNzIjoiRmlsbG1pY2hBUEkiLCJhdWQiOiJGaWxsbWljaEFQSSJ9.FC5ZNZgA2U2KI21kKCpb66crYmOorXk5i2KKt-E4dkA
+@token = paste-your-token-here
 POST {{FillmichAPI_HostAddress}}/auth/register
 Content-Type: application/json
 
@@ -19,7 +19,7 @@ Content-Type: application/json
   "password": "a-long-example-password"
 }
 
-### Get the account associated with the token - TODO: zwraca hash hasła a nie powinien
+### Get the account associated with the token
 GET {{FillmichAPI_HostAddress}}/auth/me
 Accept: application/json
 Authorization: Bearer {{token}}

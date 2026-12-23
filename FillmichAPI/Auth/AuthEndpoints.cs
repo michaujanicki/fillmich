@@ -115,9 +115,15 @@ public static class AuthEndpoints
             try {account = await AuthHelpers.GetUserAsync(tokenClaims, db);}
             catch (InvalidOperationException) {return Results.Unauthorized();}
             if (account is null) {return Results.NotFound();}
-            return account is null
-                ? TypedResults.NotFound()
-                : TypedResults.Ok(account);
+
+            UserResponse accountResponse = new
+            (
+                Id: account.Id,
+                Email: account.Email,
+                FirstName: account.FirstName,
+                LastName: account.LastName
+            );
+            return TypedResults.Ok(accountResponse);
         })
         .RequireAuthorization();
     }
