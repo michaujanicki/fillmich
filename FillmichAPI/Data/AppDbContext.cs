@@ -17,6 +17,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .HasIndex(product => new { product.RetailName, product.ActiveIngredient })
             .IsUnique()
             .HasDatabaseName("UX_Products_RetailName_ActiveIngredient");
+        
+        modelBuilder.Entity<Package>().HasIndex(package => new { package.ProductId, package.SerialNumber, package.LotNumber, package.OwnerId })
+            .IsUnique();
     }
 
     public DbSet<Product> Products => Set<Product>();

@@ -1,5 +1,5 @@
 @FillmichAPI_HostAddress = http://localhost:5186
-@token = paste-your-token-here
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJzdHVkZW50SmFuQHNjaG9vbC5wbCIsImV4cCI6MTc5ODA2NzI4NywiaXNzIjoiRmlsbG1pY2hBUEkiLCJhdWQiOiJGaWxsbWljaEFQSSJ9.1d0iw5KHiB3A4Ru7sxnMw6-_Mk82ISLVpM8bOwVVpck
 POST {{FillmichAPI_HostAddress}}/auth/register
 Content-Type: application/json
 
@@ -123,7 +123,8 @@ Authorization: Bearer {{token}}
 DELETE {{FillmichAPI_HostAddress}}/unit-of-measure/{{unitOfMeasureId}}
 Authorization: Bearer {{token}}
 
-### Create new Package (must be referencing existing Product) - TODO
+### Create new Package (must be referencing existing Product)
+### Attributes set (productId, expirationDate, serialNumber, lotNumber) must be unique
 
 @productId = 1
 
@@ -133,6 +134,7 @@ Authorization: Bearer {{token}}
 
 {
   "productId": {{productId}},
+  "unitOfMeasureId": 1,
   "fullCount": 100,
   "countLeft": 100,
   "expirationDate": "2026-12-31",

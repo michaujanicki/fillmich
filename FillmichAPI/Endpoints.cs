@@ -283,5 +283,80 @@ public static class Endpoints
             return Results.Ok($"Unit of measure with id={unitId} deleted successfully.");
         }
         ).RequireAuthorization();
+
+        endpoints.MapPost("/package",
+            async (
+                PackageRequest packageRequest,
+                ClaimsPrincipal tokenClaims,
+                AppDbContext db,
+                CancellationToken cancellationToken
+            ) =>
+            {
+                AppUser owner = null!;
+                 await AuthHelpers.GetUserAsync(tokenClaims, db);
+                try {owner = await AuthHelpers.GetUserAsync(tokenClaims, db);}
+                catch(InvalidOperationException) {return Results.Unauthorized();}
+
+                bool productExists = await db.Products.AnyAsync(p => p.Id == packageRequest.ProductId, cancellationToken);
+                if (!productExists) return Results.NotFound("No product found with the specified ProductId.");
+
+                bool uomExists = await db.UnitsOfMeasure.AnyAsync(u => u.Id == packageRequest.UnitOfMeasureId, cancellationToken);
+                if (!uomExists) return Results.NotFound("No unit of measure found with the specified UnitOfMeasureId.");
+
+                if (packageRequest.FullCount <= 0)
+                    return Results.BadRequest("FullCount must be a positive integer.");
+
+                bool isDuplicate = await db.Packages.AnyAsync(p =>
+                    p.ProductId == packageRequest.ProductId &&
+                    p.SerialNumber == packageRequest.SerialNumber &&
+                    p.LotNumber == packageRequest.LotNumber &&
+                    p.OwnerId == owner.Id,
+                    cancellationToken
+                );
+                
+                if (isDuplicate)
+                    return Results.BadRequest("A package with the same product, serial number, lot number, and owner already exists.");
+
+                Package newPackage = new()
+                {
+                    ProductId= packageRequest.ProductId,
+                    UnitOfMeasureId= packageRequest.UnitOfMeasureId,
+                    ExpirationDate= packageRequest.ExpirationDate,
+                    SerialNumber= packageRequest.SerialNumber,
+                    LotNumber= packageRequest.LotNumber,
+                    OwnerId= owner.Id
+                };
+
+                if (packageRequest.CountLeft.HasValue)
+                {
+                    try
+                    {
+                        newPackage.SetCounts(packageRequest.FullCount, packageRequest.CountLeft.Value);
+                    }
+                    catch (ArgumentOutOfRangeException ex)
+                    {
+                        return Results.BadRequest(ex.Message);
+                    }
+                }
+                else
+                {
+                    newPackage.SetCounts(packageRequest.FullCount, packageRequest.FullCount);
+                }
+
+                db.Packages.Add(newPackage);
+                await db.SaveChangesAsync(cancellationToken);
+
+                return Results.Ok(new PackageResponse(
+                    Id: newPackage.Id,
+                    ProductId: newPackage.ProductId,
+                    UnitOfMeasureId: newPackage.UnitOfMeasureId,
+                    FullCount: newPackage.FullCount,
+                    CountLeft: newPackage.CountLeft,
+                    ExpirationDate: newPackage.ExpirationDate,
+                    SerialNumber: newPackage.SerialNumber,
+                    LotNumber: newPackage.LotNumber
+                ));
+            }
+        ).RequireAuthorization();
     }
 }
