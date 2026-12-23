@@ -1,5 +1,5 @@
 @FillmichAPI_HostAddress = http://localhost:5186
-@token = paste-your-token-here
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJzdHVkZW50SmFuQHNjaG9vbC5wbCIsImV4cCI6MTc5ODAzODAxNSwiaXNzIjoiRmlsbG1pY2hBUEkiLCJhdWQiOiJGaWxsbWljaEFQSSJ9.FC5ZNZgA2U2KI21kKCpb66crYmOorXk5i2KKt-E4dkA
 POST {{FillmichAPI_HostAddress}}/auth/register
 Content-Type: application/json
 
@@ -19,7 +19,7 @@ Content-Type: application/json
   "password": "a-long-example-password"
 }
 
-### Get the account associated with the token
+### Get the account associated with the token - TODO: zwraca hash hasła a nie powinien
 GET {{FillmichAPI_HostAddress}}/auth/me
 Accept: application/json
 Authorization: Bearer {{token}}
@@ -50,6 +50,7 @@ Content-Type: application/json
 GET {{FillmichAPI_HostAddress}}/auth/confirm-email
 Content-Type: application/json
 Authorization: Bearer {{token}}
+
 {
   "email": "studentJan@school.pl"
 }
@@ -57,6 +58,7 @@ Authorization: Bearer {{token}}
 POST {{FillmichAPI_HostAddress}}/auth/confirm-email
 Authorization: Bearer {{token}}
 Content-Type: application/json
+
 {
   "email": "studentJan@school.pl",
   "token": "paste-confirmation-token-here"
@@ -97,6 +99,7 @@ Accept: application/json
 POST {{FillmichAPI_HostAddress}}/unit-of-measure
 Content-Type: application/json
 Authorization: Bearer {{token}}
+
 {
   "name": "Custom Unit",
   "abbreviation": "CU"
@@ -105,9 +108,10 @@ Authorization: Bearer {{token}}
 ### Update an existing unit of measure
 
 @unitOfMeasureId = 8
-PUT {{FillmichAPI_HostAddress}}/unit-of-measure/{{unitOfMeasureId}}
+PATCH {{FillmichAPI_HostAddress}}/unit-of-measure/{{unitOfMeasureId}}
 Content-Type: application/json
 Authorization: Bearer {{token}}
+
 {
   "name": "Updated Custom Unit",
   "abbreviation": "UCU"
@@ -126,6 +130,7 @@ Authorization: Bearer {{token}}
 POST {{FillmichAPI_HostAddress}}/package
 Content-Type: application/json
 Authorization: Bearer {{token}}
+
 {
   "productId": {{productId}},
   "fullCount": 100,
@@ -152,9 +157,10 @@ Authorization: Bearer {{token}}
 @packageId = 1
 @productId = 1
 
-PATCH {{FillmichAPI_HostAddress}}/package/{{packageId}}
+PUT {{FillmichAPI_HostAddress}}/package/{{packageId}}
 Content-Type: application/json
 Authorization: Bearer {{token}}
+
 {
   "productId": {{productId}},
   "fullCount": 100,
@@ -175,6 +181,7 @@ Authorization: Bearer {{token}}
 POST {{FillmichAPI_HostAddress}}/package/{{packageId}}/consume
 Content-Type: application/json
 Authorization: Bearer {{token}}
+
 {
   "amount": 1
 }
