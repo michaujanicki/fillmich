@@ -1,5 +1,5 @@
 @FillmichAPI_HostAddress = http://localhost:5186
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJzdHVkZW50SmFuQHNjaG9vbC5wbCIsImV4cCI6MTc5ODA2NzI4NywiaXNzIjoiRmlsbG1pY2hBUEkiLCJhdWQiOiJGaWxsbWljaEFQSSJ9.1d0iw5KHiB3A4Ru7sxnMw6-_Mk82ISLVpM8bOwVVpck
+@token = paste-your-token-here
 POST {{FillmichAPI_HostAddress}}/auth/register
 Content-Type: application/json
 
@@ -127,14 +127,14 @@ Authorization: Bearer {{token}}
 ### Attributes set (productId, expirationDate, serialNumber, lotNumber) must be unique
 
 @productId = 1
-
+@unitOfMeasureId = 1
 POST {{FillmichAPI_HostAddress}}/package
 Content-Type: application/json
 Authorization: Bearer {{token}}
 
 {
   "productId": {{productId}},
-  "unitOfMeasureId": 1,
+  "unitOfMeasureId": {{unitOfMeasureId}},
   "fullCount": 100,
   "countLeft": 100,
   "expirationDate": "2026-12-31",
