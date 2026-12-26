@@ -122,10 +122,13 @@ public static class Endpoints
             try {user = await AuthHelpers.GetUserAsync(tokenClaims, db);}
             catch (InvalidOperationException) {return Results.Unauthorized();}
 
-            UnitOfMeasure uom = await db.UnitsOfMeasure.SingleOrDefaultAsync(
-                u => u.Id == uomId && u.OwnerId == user.Id,
+            UnitOfMeasure? uom = await db.UnitsOfMeasure.SingleOrDefaultAsync(
+                u => u.Id == uomId,
                 cancellationToken
             );
+
+            if (!uom.BuiltIn && uom.OwnerId != user.Id)
+                return Results.Unauthorized();
 
             if (uom is null)
                 return Results.NotFound();

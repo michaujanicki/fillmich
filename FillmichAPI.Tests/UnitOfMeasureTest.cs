@@ -126,6 +126,24 @@ public class UnitOfMeasureTest
     }
 
     [TestMethod]
+    public async Task GettingSingleBuiltInUomTest()
+    {
+        int uomIdToGet = 1;
+        using HttpRequestMessage request = new(HttpMethod.Get, $"/unit-of-measure/{uomIdToGet}");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+
+        HttpResponseMessage response = await _client!.SendAsync(request);
+
+
+        Assert.IsTrue(response.IsSuccessStatusCode, "Expected successful response when getting a built-in unit of measure.");
+        UnitOfMeasureResponse receivedUom = await response.Content.ReadFromJsonAsync<UnitOfMeasureResponse>();
+
+        Assert.IsNotNull(receivedUom, "Expected to get a valid UnitOfMeasureResponse.");
+        Assert.AreEqual(uomIdToGet, receivedUom.Id, "The ID of the received unit of measure does not match the requested ID.");
+        Assert.IsTrue(receivedUom.BuiltIn, "The received unit of measure should be marked as built-in.");
+    }
+
+    [TestMethod]
     public async Task CreateValidUomTest()
     {
         await using var scope = _factory.Services.CreateAsyncScope();
