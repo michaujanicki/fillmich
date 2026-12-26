@@ -395,5 +395,44 @@ public static class Endpoints
                 ));
             }
         ).RequireAuthorization();
+
+
+        endpoints.MapGet("/package",
+            async (
+                ClaimsPrincipal tokenClaims,
+                AppDbContext db,
+                CancellationToken cancellationToken
+            ) =>
+            {
+                AppUser user = null!;
+                try {user = await AuthHelpers.GetUserAsync(tokenClaims, db);}
+                catch(InvalidOperationException) {return Results.Unauthorized();}
+
+                List<Package> requestedPackages = await db.Packages.Where(
+                    p => p.OwnerId == user.Id
+                ).ToListAsync(cancellationToken);
+
+                if (requestedPackages is null)
+                    return Results.Ok(new List<PackageResponse>());
+
+                List<PackageResponse> responseList = new(requestedPackages.Count);
+
+                responseList.AddRange(requestedPackages.Select(p => new PackageResponse(
+                    Id: p.Id,
+                    ProductId: p.ProductId,
+                    UnitOfMeasureId: p.UnitOfMeasureId,
+                    FullCount: p.FullCount,
+                    CountLeft: p.CountLeft,
+                    ExpirationDate: p.ExpirationDate,
+                    SerialNumber: p.SerialNumber,
+                    LotNumber: p.LotNumber
+                )));
+
+                return Results.Ok(responseList);
+            }
+        ).RequireAuthorization();
+
+
+
     }
 }

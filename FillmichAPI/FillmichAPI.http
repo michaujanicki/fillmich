@@ -142,7 +142,7 @@ Authorization: Bearer {{token}}
   "lotNumber": "LOT987654321"
 }
 
-### Get a list of all owned Packages - TODO
+### Get a list of all owned Packages - returns empty list if user has no packages
 
 GET {{FillmichAPI_HostAddress}}/package
 Authorization: Bearer {{token}}

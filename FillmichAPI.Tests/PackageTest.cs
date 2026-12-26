@@ -265,4 +265,79 @@ public sealed class PackageEndpointsTest
         Assert.AreEqual(createdPackage.LotNumber, retrievedPackage.LotNumber, "The retrieved package LotNumber should match the created package LotNumber.");
     }
 
+    [TestMethod]
+    public async Task CreateTwoPackagesAndRetrieveListTest()
+    {
+        int productId = await CreateExampleProductAsync();
+        
+        PackageRequest newPackageRequest1 = new(
+            ProductId: productId,
+            UnitOfMeasureId: 1,
+            FullCount: 100,
+            CountLeft: 100,
+            ExpirationDate: DateOnly.FromDateTime(DateTime.UtcNow.AddYears(1)),
+            SerialNumber: "SN987654",
+            LotNumber: "LOT987654"
+        );
+
+        PackageRequest newPackageRequest2 = new(
+            ProductId: productId,
+            UnitOfMeasureId: 1,
+            FullCount: 200,
+            CountLeft: 200,
+            ExpirationDate: DateOnly.FromDateTime(DateTime.UtcNow.AddYears(2)),
+            SerialNumber: "SN123456",
+            LotNumber: "LOT123456"
+        );
+
+        using var createRequestMessage = new HttpRequestMessage(HttpMethod.Post, "/package");
+        createRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+        createRequestMessage.Content = JsonContent.Create(newPackageRequest1);
+
+        var createResponse = await _client!.SendAsync(createRequestMessage);
+        createResponse.EnsureSuccessStatusCode();
+
+        var createdPackage = await createResponse.Content.ReadFromJsonAsync<PackageResponse>();
+        Assert.IsNotNull(createdPackage, "Expected a valid PackageResponse after creating a new package.");
+
+        using var createRequestMessage2 = new HttpRequestMessage(HttpMethod.Post, "/package");
+        createRequestMessage2.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+        createRequestMessage2.Content = JsonContent.Create(newPackageRequest2);
+
+        var createResponse2 = await _client!.SendAsync(createRequestMessage2);
+        createResponse2.EnsureSuccessStatusCode();
+
+        var createdPackage2 = await createResponse2.Content.ReadFromJsonAsync<PackageResponse>();
+        Assert.IsNotNull(createdPackage2, "Expected a valid PackageResponse after creating a new package.");
+
+        using var createListRequest = new HttpRequestMessage(HttpMethod.Get, "/package");
+        createListRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+
+        var listResponse = await _client!.SendAsync(createListRequest);
+
+        listResponse.EnsureSuccessStatusCode();
+        var packagesList = await listResponse.Content.ReadFromJsonAsync<List<PackageResponse>>();
+        Assert.IsNotNull(packagesList, "Expected a valid list of PackageResponse objects.");
+        Assert.HasCount(2, packagesList, "Expected two packages in the list response.");
+
+        PackageResponse? retrievedPackage1 = packagesList.FirstOrDefault(p => p.Id == createdPackage!.Id);
+        PackageResponse? retrievedPackage2 = packagesList.FirstOrDefault(p => p.Id == createdPackage2!.Id);
+
+        Assert.IsNotNull(retrievedPackage1, "The first created package should be present in the retrieved list.");
+        Assert.IsNotNull(retrievedPackage2, "The second created package should be present in the retrieved list.");
+        Assert.AreEqual(createdPackage.ProductId, retrievedPackage1!.ProductId, "The retrieved first package ProductId should match the created package ProductId.");
+        Assert.AreEqual(createdPackage2.ProductId, retrievedPackage2!.ProductId, "The retrieved second package ProductId should match the created package ProductId.");
+        Assert.AreEqual(createdPackage.FullCount, retrievedPackage1!.FullCount, "The retrieved first package FullCount should match the created package FullCount.");
+        Assert.AreEqual(createdPackage2.FullCount, retrievedPackage2!.FullCount, "The retrieved second package FullCount should match the created package FullCount.");
+        Assert.AreEqual(createdPackage.CountLeft, retrievedPackage1!.CountLeft, "The retrieved first package CountLeft should match the created package CountLeft.");
+        Assert.AreEqual(createdPackage2.CountLeft, retrievedPackage2!.CountLeft, "The retrieved second package CountLeft should match the created package CountLeft.");
+        Assert.AreEqual(createdPackage.ExpirationDate, retrievedPackage1!.ExpirationDate, "The retrieved first package ExpirationDate should match the created package ExpirationDate.");
+        Assert.AreEqual(createdPackage2.ExpirationDate, retrievedPackage2!.ExpirationDate, "The retrieved second package ExpirationDate should match the created package ExpirationDate.");
+        Assert.AreEqual(createdPackage.SerialNumber, retrievedPackage1!.SerialNumber, "The retrieved first package SerialNumber should match the created package SerialNumber.");
+        Assert.AreEqual(createdPackage2.SerialNumber, retrievedPackage2!.SerialNumber, "The retrieved second package SerialNumber should match the created package SerialNumber.");
+        Assert.AreEqual(createdPackage.LotNumber, retrievedPackage1!.LotNumber, "The retrieved first package LotNumber should match the created package LotNumber.");
+        Assert.AreEqual(createdPackage2.LotNumber, retrievedPackage2!.LotNumber, "The retrieved second package LotNumber should match the created package LotNumber.");
+
+    }
+
 }
