@@ -1,5 +1,5 @@
 @FillmichAPI_HostAddress = http://localhost:5186
-@token = paste-your-token-here
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJzdHVkZW50SmFuQHNjaG9vbC5wbCIsImV4cCI6MTc5ODI5ODYyOSwiaXNzIjoiRmlsbG1pY2hBUEkiLCJhdWQiOiJGaWxsbWljaEFQSSJ9.3huUEvSTqtlkPmDEzjUXhEjEx7UB3bo82Q2hPE17ACU
 POST {{FillmichAPI_HostAddress}}/auth/register
 Content-Type: application/json
 
@@ -154,9 +154,9 @@ Authorization: Bearer {{token}}
 GET {{FillmichAPI_HostAddress}}/package/{{packageId}}
 Authorization: Bearer {{token}}
 
-### Update Package - TODO
+### Update Package - returns updated Package object if successful
 
-@packageId = 1
+@packageId = 2
 @productId = 1
 
 PUT {{FillmichAPI_HostAddress}}/package/{{packageId}}
@@ -165,8 +165,9 @@ Authorization: Bearer {{token}}
 
 {
   "productId": {{productId}},
-  "fullCount": 100,
-  "countLeft": 100,
+  "unitOfMeasureId": {{unitOfMeasureId}},
+  "fullCount": 80,
+  "countLeft": 80,
   "expirationDate": "2027-12-31",
   "serialNumber": "SN123456789",
   "lotNumber": "LOT987654321"

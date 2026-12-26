@@ -369,4 +369,50 @@ public sealed class PackageEndpointsTest
         Assert.IsFalse(getResponse.IsSuccessStatusCode, "Expected failure when trying to retrieve a deleted package.");
     }
 
+    [TestMethod]
+    public async Task UpdatePackageTest()
+    {
+        PackageResponse createdPackage = await CreateExamplePackageAsync();
+        Assert.IsNotNull(createdPackage, "Expected a valid PackageResponse after creating a new package.");
+
+        PackageRequest packageUpdateModel = new(
+            ProductId: createdPackage.ProductId,
+            UnitOfMeasureId: createdPackage.UnitOfMeasureId,
+            FullCount: 80,
+            CountLeft: 80,
+            ExpirationDate: createdPackage.ExpirationDate,
+            SerialNumber: createdPackage.SerialNumber,
+            LotNumber: createdPackage.LotNumber
+        );
+
+        using var updateRequest = new HttpRequestMessage(HttpMethod.Put, $"/package/{createdPackage.Id}");
+        updateRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+        updateRequest.Content = JsonContent.Create(packageUpdateModel);
+
+        HttpResponseMessage updateResponse = await _client.SendAsync(updateRequest);
+        updateResponse.EnsureSuccessStatusCode();
+
+        PackageResponse updatedPackage = await updateResponse.Content.ReadFromJsonAsync<PackageResponse>();
+        Assert.IsNotNull(updatedPackage, "Expected a valid PackageResponse after updating the package.");
+
+        Assert.AreEqual(packageUpdateModel.FullCount, updatedPackage.FullCount, "The updated package FullCount should match the update model.");
+        Assert.AreEqual(packageUpdateModel.CountLeft, updatedPackage.CountLeft, "The updated package CountLeft should match the update model.");
+        Assert.AreEqual(packageUpdateModel.ExpirationDate, updatedPackage.ExpirationDate, "The updated package ExpirationDate should match the update model.");
+        Assert.AreEqual(packageUpdateModel.SerialNumber, updatedPackage.SerialNumber, "The updated package SerialNumber should match the update model.");
+        Assert.AreEqual(packageUpdateModel.LotNumber, updatedPackage.LotNumber, "The updated package LotNumber should match the update model.");
+
+        using var getRequest = new HttpRequestMessage(HttpMethod.Get, $"/package/{createdPackage.Id}");
+        getRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+        HttpResponseMessage getResponse = await _client.SendAsync(getRequest);
+        getResponse.EnsureSuccessStatusCode();
+
+        PackageResponse retrievedPackage = await getResponse.Content.ReadFromJsonAsync<PackageResponse>();
+        Assert.IsNotNull(retrievedPackage, "Expected a valid PackageResponse when retrieving the updated package.");
+        Assert.AreEqual(updatedPackage.FullCount, retrievedPackage.FullCount, "The retrieved package FullCount should match the updated package FullCount.");
+        Assert.AreEqual(updatedPackage.CountLeft, retrievedPackage.CountLeft, "The retrieved package CountLeft should match the updated package CountLeft.");
+        Assert.AreEqual(updatedPackage.ExpirationDate, retrievedPackage.ExpirationDate, "The retrieved package ExpirationDate should match the updated package ExpirationDate.");
+        Assert.AreEqual(updatedPackage.SerialNumber, retrievedPackage.SerialNumber, "The retrieved package SerialNumber should match the updated package SerialNumber.");
+        Assert.AreEqual(updatedPackage.LotNumber, retrievedPackage.LotNumber, "The retrieved package LotNumber should match the updated package LotNumber.");
+    }
+
 }

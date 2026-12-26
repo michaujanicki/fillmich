@@ -459,5 +459,60 @@ public static class Endpoints
             }
         ).RequireAuthorization();
 
+
+        endpoints.MapPut("/package/{packageId}",
+            async (
+                int packageId,
+                PackageRequest updatedPackageRequest,
+                ClaimsPrincipal tokenClaims,
+                AppDbContext db,
+                CancellationToken cancellationToken
+            ) =>
+            {
+                AppUser user = null!;
+                try {user = await AuthHelpers.GetUserAsync(tokenClaims, db);}
+                catch(InvalidOperationException) {return Results.Unauthorized();}
+
+                Package? packageToUpdate = await db.Packages.SingleOrDefaultAsync(
+                    p => p.Id == packageId && p.OwnerId == user.Id,
+                    cancellationToken
+                );
+
+                if (packageToUpdate is null)
+                    return Results.NotFound();
+                
+                packageToUpdate.ProductId = updatedPackageRequest.ProductId;
+                packageToUpdate.UnitOfMeasureId = updatedPackageRequest.UnitOfMeasureId;
+                packageToUpdate.ExpirationDate = updatedPackageRequest.ExpirationDate;
+                packageToUpdate.SerialNumber = updatedPackageRequest.SerialNumber;
+                packageToUpdate.LotNumber = updatedPackageRequest.LotNumber;
+
+                try 
+                {
+                    int countLeft = updatedPackageRequest.CountLeft ?? updatedPackageRequest.FullCount;
+                    packageToUpdate.SetCounts(updatedPackageRequest.FullCount, countLeft);
+                }
+                catch (ArgumentOutOfRangeException ex)
+                {
+                    return Results.BadRequest("Entered counts are invalid: " + ex.Message);
+                }
+
+                db.Packages.Update(packageToUpdate);
+                await db.SaveChangesAsync(cancellationToken);
+
+                PackageResponse response = new(
+                    Id: packageToUpdate.Id,
+                    ProductId: packageToUpdate.ProductId,
+                    UnitOfMeasureId: packageToUpdate.UnitOfMeasureId,
+                    FullCount: packageToUpdate.FullCount,
+                    CountLeft: packageToUpdate.CountLeft,
+                    ExpirationDate: packageToUpdate.ExpirationDate,
+                    SerialNumber: packageToUpdate.SerialNumber,
+                    LotNumber: packageToUpdate.LotNumber
+                );
+                return Results.Ok(response);
+            }
+        ).RequireAuthorization();
+
     }
 }
