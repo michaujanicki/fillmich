@@ -108,7 +108,7 @@ Authorization: Bearer {{token}}
 ### Update an existing unit of measure
 
 @unitOfMeasureId = 8
-PATCH {{FillmichAPI_HostAddress}}/unit-of-measure/{{unitOfMeasureId}}
+PUT {{FillmichAPI_HostAddress}}/unit-of-measure/{{unitOfMeasureId}}
 Content-Type: application/json
 Authorization: Bearer {{token}}
 

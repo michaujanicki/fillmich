@@ -210,7 +210,7 @@ public static class Endpoints
             ));
         }).RequireAuthorization();
 
-        endpoints.MapPatch("/unit-of-measure/{unitId}", async (
+        endpoints.MapPut("/unit-of-measure/{unitId}", async (
             int unitId,
             UnitOfMeasureRequest updatedUom,
             ClaimsPrincipal tokenClaims,

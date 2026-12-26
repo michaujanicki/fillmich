@@ -279,7 +279,7 @@ public class UnitOfMeasureTest
             Abbreviation: "UTUOM"
         );
 
-        using HttpRequestMessage updateRequest = new(HttpMethod.Patch, $"/unit-of-measure/{responseUom.Id}");
+        using HttpRequestMessage updateRequest = new(HttpMethod.Put, $"/unit-of-measure/{responseUom.Id}");
         updateRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
         updateRequest.Content = JsonContent.Create(updatedUom);
 
@@ -325,7 +325,7 @@ public class UnitOfMeasureTest
             Abbreviation: "UTUOM"
         );
 
-        using HttpRequestMessage updateRequestNoName = new(HttpMethod.Patch, $"/unit-of-measure/{firstResponseUom.Id}");
+        using HttpRequestMessage updateRequestNoName = new(HttpMethod.Put, $"/unit-of-measure/{firstResponseUom.Id}");
         updateRequestNoName.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
         updateRequestNoName.Content = JsonContent.Create(updatedNoNameUom);
 
@@ -339,7 +339,7 @@ public class UnitOfMeasureTest
             Abbreviation: ""
         );
 
-        using HttpRequestMessage updateRequestNoAbbr = new(HttpMethod.Patch, $"/unit-of-measure/{firstResponseUom.Id}");
+        using HttpRequestMessage updateRequestNoAbbr = new(HttpMethod.Put, $"/unit-of-measure/{firstResponseUom.Id}");
         updateRequestNoAbbr.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
         updateRequestNoAbbr.Content = JsonContent.Create(updatedNoAbbrUom);
 
