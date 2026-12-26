@@ -221,4 +221,48 @@ public sealed class PackageEndpointsTest
             "Expected bad request response for package creation with invalid FullCount.");
     }
 
+
+
+    [TestMethod]
+    public async Task CreateAndRetrieveNewPackageTest()
+    {
+        int productId = await CreateExampleProductAsync();
+        
+        PackageRequest newPackageRequest = new(
+            ProductId: productId,
+            UnitOfMeasureId: 1,
+            FullCount: 100,
+            CountLeft: 100,
+            ExpirationDate: DateOnly.FromDateTime(DateTime.UtcNow.AddYears(1)),
+            SerialNumber: "SN987654",
+            LotNumber: "LOT987654"
+        );
+
+        using var createRequestMessage = new HttpRequestMessage(HttpMethod.Post, "/package");
+        createRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+        createRequestMessage.Content = JsonContent.Create(newPackageRequest);
+
+        var createResponse = await _client!.SendAsync(createRequestMessage);
+        createResponse.EnsureSuccessStatusCode();
+
+        var createdPackage = await createResponse.Content.ReadFromJsonAsync<PackageResponse>();
+        Assert.IsNotNull(createdPackage, "Expected a valid PackageResponse after creating a new package.");
+
+        using var getRequestMessage = new HttpRequestMessage(HttpMethod.Get, $"/package/{createdPackage!.Id}");
+        getRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+        var getResponse = await _client!.SendAsync(getRequestMessage);
+        getResponse.EnsureSuccessStatusCode();
+
+        var retrievedPackage = await getResponse.Content.ReadFromJsonAsync<PackageResponse>();
+        Assert.IsNotNull(retrievedPackage, "Expected a valid PackageResponse when retrieving the created package.");
+        Assert.AreEqual(createdPackage.Id, retrievedPackage!.Id, "The retrieved package ID should match the created package ID.");
+        Assert.AreEqual(createdPackage.ProductId, retrievedPackage.ProductId, "The retrieved package ProductId should match the created package ProductId.");
+        Assert.AreEqual(createdPackage.UnitOfMeasureId, retrievedPackage.UnitOfMeasureId, "The retrieved package UnitOfMeasureId should match the created package UnitOfMeasureId.");
+        Assert.AreEqual(createdPackage.FullCount, retrievedPackage.FullCount, "The retrieved package FullCount should match the created package FullCount.");
+        Assert.AreEqual(createdPackage.CountLeft, retrievedPackage.CountLeft, "The retrieved package CountLeft should match the created package CountLeft.");
+        Assert.AreEqual(createdPackage.ExpirationDate, retrievedPackage.ExpirationDate, "The retrieved package ExpirationDate should match the created package ExpirationDate.");
+        Assert.AreEqual(createdPackage.SerialNumber, retrievedPackage.SerialNumber, "The retrieved package SerialNumber should match the created package SerialNumber.");
+        Assert.AreEqual(createdPackage.LotNumber, retrievedPackage.LotNumber, "The retrieved package LotNumber should match the created package LotNumber.");
+    }
+
 }
