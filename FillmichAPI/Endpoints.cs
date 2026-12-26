@@ -432,7 +432,32 @@ public static class Endpoints
             }
         ).RequireAuthorization();
 
+        endpoints.MapDelete("/package/{packageId}",
+            async (
+                int packageId,
+                ClaimsPrincipal tokenClaims,
+                AppDbContext db,
+                CancellationToken cancellationToken
+            ) =>
+            {
+                AppUser user = null!;
+                try {user = await AuthHelpers.GetUserAsync(tokenClaims, db);}
+                catch(InvalidOperationException) {return Results.Unauthorized();}
 
+                Package? packageToDelete = await db.Packages.SingleOrDefaultAsync(
+                    p => p.Id == packageId && p.OwnerId == user.Id,
+                    cancellationToken
+                );
+
+                if (packageToDelete is null)
+                    return Results.NotFound();
+
+                db.Packages.Remove(packageToDelete);
+                await db.SaveChangesAsync(cancellationToken);
+
+                return Results.Ok($"Package with id={packageId} deleted successfully.");
+            }
+        ).RequireAuthorization();
 
     }
 }

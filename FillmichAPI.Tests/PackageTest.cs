@@ -119,6 +119,33 @@ public sealed class PackageEndpointsTest
     }
 
 
+    public async Task<PackageResponse> CreateExamplePackageAsync()
+    {
+                int productId = await CreateExampleProductAsync();
+        
+        PackageRequest newPackageRequest = new(
+            ProductId: productId,
+            UnitOfMeasureId: 1,
+            FullCount: 100,
+            CountLeft: 100,
+            ExpirationDate: DateOnly.FromDateTime(DateTime.UtcNow.AddYears(1)),
+            SerialNumber: "SN987654",
+            LotNumber: "LOT987654"
+        );
+
+        using var createRequestMessage = new HttpRequestMessage(HttpMethod.Post, "/package");
+        createRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+        createRequestMessage.Content = JsonContent.Create(newPackageRequest);
+
+        var createResponse = await _client!.SendAsync(createRequestMessage);
+        createResponse.EnsureSuccessStatusCode();
+
+        var createdPackage = await createResponse.Content.ReadFromJsonAsync<PackageResponse>();
+
+        return createdPackage;
+    }
+
+
     [TestMethod]
     public async Task NewPackagePostReturnNewPackage()
     {
@@ -226,26 +253,8 @@ public sealed class PackageEndpointsTest
     [TestMethod]
     public async Task CreateAndRetrieveNewPackageTest()
     {
-        int productId = await CreateExampleProductAsync();
-        
-        PackageRequest newPackageRequest = new(
-            ProductId: productId,
-            UnitOfMeasureId: 1,
-            FullCount: 100,
-            CountLeft: 100,
-            ExpirationDate: DateOnly.FromDateTime(DateTime.UtcNow.AddYears(1)),
-            SerialNumber: "SN987654",
-            LotNumber: "LOT987654"
-        );
+        PackageResponse createdPackage = await CreateExamplePackageAsync();
 
-        using var createRequestMessage = new HttpRequestMessage(HttpMethod.Post, "/package");
-        createRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
-        createRequestMessage.Content = JsonContent.Create(newPackageRequest);
-
-        var createResponse = await _client!.SendAsync(createRequestMessage);
-        createResponse.EnsureSuccessStatusCode();
-
-        var createdPackage = await createResponse.Content.ReadFromJsonAsync<PackageResponse>();
         Assert.IsNotNull(createdPackage, "Expected a valid PackageResponse after creating a new package.");
 
         using var getRequestMessage = new HttpRequestMessage(HttpMethod.Get, $"/package/{createdPackage!.Id}");
@@ -338,6 +347,26 @@ public sealed class PackageEndpointsTest
         Assert.AreEqual(createdPackage.LotNumber, retrievedPackage1!.LotNumber, "The retrieved first package LotNumber should match the created package LotNumber.");
         Assert.AreEqual(createdPackage2.LotNumber, retrievedPackage2!.LotNumber, "The retrieved second package LotNumber should match the created package LotNumber.");
 
+    }
+
+    [TestMethod]
+    public async Task CreateThenDeleteAndTryToGetDeletedPackageTest()
+    {
+        PackageResponse createdPackage = await CreateExamplePackageAsync();
+        Assert.IsNotNull(createdPackage, "Expected a valid PackageResponse after creating a new package.");
+
+        using var deleteRequest = new HttpRequestMessage(HttpMethod.Delete, $"/package/{createdPackage.Id}");
+        deleteRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+
+        HttpResponseMessage deleteResponse = await _client.SendAsync(deleteRequest);
+        deleteResponse.EnsureSuccessStatusCode();
+
+        using var getRequest = new HttpRequestMessage(HttpMethod.Get, $"/package/{createdPackage.Id}");
+        getRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+
+        HttpResponseMessage getResponse = await _client.SendAsync(getRequest);
+
+        Assert.IsFalse(getResponse.IsSuccessStatusCode, "Expected failure when trying to retrieve a deleted package.");
     }
 
 }

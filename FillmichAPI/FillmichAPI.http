@@ -172,8 +172,8 @@ Authorization: Bearer {{token}}
   "lotNumber": "LOT987654321"
 }
 
-### Delete Package - TODO
-@packageId = 1
+### Delete Package
+@packageId = 2
 
 DELETE  {{FillmichAPI_HostAddress}}/package/{{packageId}}
 Authorization: Bearer {{token}}
