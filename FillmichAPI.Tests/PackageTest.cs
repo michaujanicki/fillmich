@@ -126,8 +126,8 @@ public sealed class PackageEndpointsTest
         PackageRequest newPackageRequest = new(
             ProductId: productId,
             UnitOfMeasureId: 1,
-            FullCount: 100,
-            CountLeft: 100,
+            FullCount: 10,
+            CountLeft: 10,
             ExpirationDate: DateOnly.FromDateTime(DateTime.UtcNow.AddYears(1)),
             SerialNumber: "SN987654",
             LotNumber: "LOT987654"
@@ -413,6 +413,45 @@ public sealed class PackageEndpointsTest
         Assert.AreEqual(updatedPackage.ExpirationDate, retrievedPackage.ExpirationDate, "The retrieved package ExpirationDate should match the updated package ExpirationDate.");
         Assert.AreEqual(updatedPackage.SerialNumber, retrievedPackage.SerialNumber, "The retrieved package SerialNumber should match the updated package SerialNumber.");
         Assert.AreEqual(updatedPackage.LotNumber, retrievedPackage.LotNumber, "The retrieved package LotNumber should match the updated package LotNumber.");
+    }
+
+
+    [TestMethod]
+    public async Task ConsumeTest()
+    {
+        PackageResponse createdPackage = await CreateExamplePackageAsync();
+        Assert.IsNotNull(createdPackage, "Expected a valid PackageResponse after creating a new package.");
+        Assert.IsNotNull(createdPackage.CountLeft, "CountLeft should not be null for the created package.");
+
+        Assert.IsGreaterThan(0, createdPackage.CountLeft.Value, "CountLeft should be greater than 0 for the created package.");
+        Assert.IsLessThan(100, createdPackage.CountLeft.Value, "CountLeft should be less than 100 for the created package. Greater values may slow down the test too much.");
+        int countLeft = createdPackage.CountLeft.Value;
+
+        ConsumeRequest consumeRequestBody = new(Amount: 1);
+
+        while (countLeft >= 0)
+        {
+            using var consumeRequest = new HttpRequestMessage(HttpMethod.Post, $"/package/{createdPackage.Id}/consume");
+            consumeRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+            consumeRequest.Content = JsonContent.Create(consumeRequestBody);
+
+            HttpResponseMessage consumeResponse = await _client.SendAsync(consumeRequest);
+
+
+            if (countLeft == 0)
+            {
+                Assert.IsFalse(consumeResponse.IsSuccessStatusCode, "Expected failure when trying to consume from a package with CountLeft = 0.");
+                break;
+            }
+
+            consumeResponse.EnsureSuccessStatusCode();
+            PackageResponse consumedPackage = await consumeResponse.Content.ReadFromJsonAsync<PackageResponse>();
+            Assert.IsNotNull(consumedPackage, "Expected a valid PackageResponse after consuming from the package.");
+            Assert.IsNotNull(consumedPackage.CountLeft, "CountLeft should not be null for the consumed package.");
+            Assert.AreEqual(countLeft - 1, consumedPackage.CountLeft.Value, "CountLeft should decrease by 1 after consuming.");
+
+            countLeft--;
+        }
     }
 
 }

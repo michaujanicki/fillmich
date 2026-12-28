@@ -1,5 +1,5 @@
 @FillmichAPI_HostAddress = http://localhost:5186
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJzdHVkZW50SmFuQHNjaG9vbC5wbCIsImV4cCI6MTc5ODI5ODYyOSwiaXNzIjoiRmlsbG1pY2hBUEkiLCJhdWQiOiJGaWxsbWljaEFQSSJ9.3huUEvSTqtlkPmDEzjUXhEjEx7UB3bo82Q2hPE17ACU
+@token = paste-your-token-here
 POST {{FillmichAPI_HostAddress}}/auth/register
 Content-Type: application/json
 
@@ -179,14 +179,15 @@ Authorization: Bearer {{token}}
 DELETE  {{FillmichAPI_HostAddress}}/package/{{packageId}}
 Authorization: Bearer {{token}}
 
-### Consume - decrease countLeft by a defined count - TODO
+### Consume - decrease countLeft by a defined count
 
+@packageId = 2
 POST {{FillmichAPI_HostAddress}}/package/{{packageId}}/consume
 Content-Type: application/json
 Authorization: Bearer {{token}}
 
 {
-  "amount": 1
+  "amount": 3
 }
 
 ###

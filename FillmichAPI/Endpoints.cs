@@ -514,5 +514,51 @@ public static class Endpoints
             }
         ).RequireAuthorization();
 
+
+        endpoints.MapPost("/package/{packageId}/consume",
+            async (
+                int packageId,
+                ConsumeRequest consumeRequest,
+                ClaimsPrincipal tokenClaims,
+                AppDbContext db,
+                CancellationToken cancellationToken
+            ) =>
+            {
+                AppUser user = null!;
+                try {user = await AuthHelpers.GetUserAsync(tokenClaims, db);}
+                catch(InvalidOperationException) {return Results.Unauthorized();}
+
+                Package? requestedPackage = await db.Packages.SingleOrDefaultAsync(
+                    p => p.Id == packageId && p.OwnerId == user.Id,
+                    cancellationToken
+                );
+
+                if (requestedPackage is null)
+                    return Results.NotFound();
+                
+                try
+                {
+                    requestedPackage.Consume(consumeRequest.Amount);
+                }
+                catch (Exception e)
+                {
+                    return Results.BadRequest("Error occurred while consuming package: " + e.Message);
+                }
+                await db.SaveChangesAsync(cancellationToken);
+
+                return Results.Ok(new PackageResponse(
+                    Id: requestedPackage.Id,
+                    ProductId: requestedPackage.ProductId,
+                    UnitOfMeasureId: requestedPackage.UnitOfMeasureId,
+                    FullCount: requestedPackage.FullCount,
+                    CountLeft: requestedPackage.CountLeft,
+                    ExpirationDate: requestedPackage.ExpirationDate,
+                    SerialNumber: requestedPackage.SerialNumber,
+                    LotNumber: requestedPackage.LotNumber
+                ));
+            }
+        
+        ).RequireAuthorization();
+
     }
 }
