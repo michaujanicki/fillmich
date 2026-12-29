@@ -1,4 +1,4 @@
-@FillmichAPI_HostAddress = http://localhost:5186
+@FillmichAPI_HostAddress = https://fillmich-api-c1502eb57283.herokuapp.com
 @token = paste-your-token-here
 POST {{FillmichAPI_HostAddress}}/auth/register
 Content-Type: application/json

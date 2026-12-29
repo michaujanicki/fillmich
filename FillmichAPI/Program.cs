@@ -169,5 +169,20 @@ public class Program
         return developmentConnectionStringBuilder.ConnectionString;
     }
 
-    public static void Main(string[] args) => CreateApp(args).Run();
+    public static async Task Main(string[] args)
+    {
+        var applyMigrations = args.Contains("--migrate", StringComparer.Ordinal);
+        var appArgs = args.Where(argument => argument != "--migrate").ToArray();
+        var app = CreateApp(appArgs);
+
+        if (applyMigrations)
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await db.Database.MigrateAsync();
+            return;
+        }
+
+        await app.RunAsync();
+    }
 }
