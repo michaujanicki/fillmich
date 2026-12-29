@@ -403,4 +403,4 @@ FodyWeavers.xsd
 
 *.sqlite
 *.sqlite-???
-FillmichAPI/Migrations/
+#FillmichAPI/Migrations/ #seems to be needed for Heroku deployment
