@@ -256,8 +256,7 @@ public static class Endpoints
             ));
         }).RequireAuthorization();
 
-        endpoints.MapDelete("/unit-of-measure/{unitId}", 
-        async (
+        endpoints.MapDelete("/unit-of-measure/{unitId}", async (
             int unitId,
             ClaimsPrincipal tokenClaims,
             AppDbContext db,
@@ -287,8 +286,7 @@ public static class Endpoints
         }
         ).RequireAuthorization();
 
-        endpoints.MapPost("/package",
-            async (
+        endpoints.MapPost("/package", async (
                 PackageRequest packageRequest,
                 ClaimsPrincipal tokenClaims,
                 AppDbContext db,
@@ -363,8 +361,7 @@ public static class Endpoints
         ).RequireAuthorization();
 
 
-        endpoints.MapGet("/package/{packageId}",
-            async (
+        endpoints.MapGet("/package/{packageId}", async (
                 int packageId,
                 ClaimsPrincipal tokenClaims,
                 AppDbContext db,
@@ -397,8 +394,7 @@ public static class Endpoints
         ).RequireAuthorization();
 
 
-        endpoints.MapGet("/package",
-            async (
+        endpoints.MapGet("/package", async (
                 ClaimsPrincipal tokenClaims,
                 AppDbContext db,
                 CancellationToken cancellationToken
@@ -432,8 +428,7 @@ public static class Endpoints
             }
         ).RequireAuthorization();
 
-        endpoints.MapDelete("/package/{packageId}",
-            async (
+        endpoints.MapDelete("/package/{packageId}", async (
                 int packageId,
                 ClaimsPrincipal tokenClaims,
                 AppDbContext db,
@@ -460,8 +455,7 @@ public static class Endpoints
         ).RequireAuthorization();
 
 
-        endpoints.MapPut("/package/{packageId}",
-            async (
+        endpoints.MapPut("/package/{packageId}", async (
                 int packageId,
                 PackageRequest updatedPackageRequest,
                 ClaimsPrincipal tokenClaims,
@@ -515,8 +509,7 @@ public static class Endpoints
         ).RequireAuthorization();
 
 
-        endpoints.MapPost("/package/{packageId}/consume",
-            async (
+        endpoints.MapPost("/package/{packageId}/consume", async (
                 int packageId,
                 ConsumeRequest consumeRequest,
                 ClaimsPrincipal tokenClaims,
@@ -524,37 +517,53 @@ public static class Endpoints
                 CancellationToken cancellationToken
             ) =>
             {
+                if (consumeRequest.Amount <= 0)
+                    return Results.BadRequest("Amount to consume must be a positive integer.");
+
                 AppUser user = null!;
                 try {user = await AuthHelpers.GetUserAsync(tokenClaims, db);}
                 catch(InvalidOperationException) {return Results.Unauthorized();}
 
-                Package? requestedPackage = await db.Packages.SingleOrDefaultAsync(
-                    p => p.Id == packageId && p.OwnerId == user.Id,
-                    cancellationToken
-                );
+                // ATOMICALLY apply the decrement only if this user owns the package and enough units remain.
+                int updatedRows = await db.Packages
+                    .Where(p => p.Id == packageId
+                        && p.OwnerId == user.Id
+                        && p.CountLeft >= consumeRequest.Amount)
+                    .ExecuteUpdateAsync(
+                        updates => updates.SetProperty(
+                            p => p.CountLeft,
+                            p => p.CountLeft - consumeRequest.Amount),
+                        cancellationToken);
 
-                if (requestedPackage is null)
+                // A failed conditional update means either the package is missing or the amount is too large.
+                if (updatedRows == 0)
+                {
+                    bool ownedPackageExists = await db.Packages.AnyAsync(
+                        p => p.Id == packageId && p.OwnerId == user.Id,
+                        cancellationToken);
+
+                    return ownedPackageExists
+                        ? Results.BadRequest("Amount exceeds the package's remaining count.")
+                        : Results.NotFound();
+                }
+
+                // ExecuteUpdateAsync bypasses EF tracking, so reload the package for the response.
+                Package? updatedPackage = await db.Packages.SingleOrDefaultAsync(
+                    p => p.Id == packageId && p.OwnerId == user.Id,
+                    cancellationToken);
+
+                if (updatedPackage is null)
                     return Results.NotFound();
-                
-                try
-                {
-                    requestedPackage.Consume(consumeRequest.Amount);
-                }
-                catch (Exception e)
-                {
-                    return Results.BadRequest("Error occurred while consuming package: " + e.Message);
-                }
-                await db.SaveChangesAsync(cancellationToken);
 
                 return Results.Ok(new PackageResponse(
-                    Id: requestedPackage.Id,
-                    ProductId: requestedPackage.ProductId,
-                    UnitOfMeasureId: requestedPackage.UnitOfMeasureId,
-                    FullCount: requestedPackage.FullCount,
-                    CountLeft: requestedPackage.CountLeft,
-                    ExpirationDate: requestedPackage.ExpirationDate,
-                    SerialNumber: requestedPackage.SerialNumber,
-                    LotNumber: requestedPackage.LotNumber
+                    Id: updatedPackage.Id,
+                    ProductId: updatedPackage.ProductId,
+                    UnitOfMeasureId: updatedPackage.UnitOfMeasureId,
+                    FullCount: updatedPackage.FullCount,
+                    CountLeft: updatedPackage.CountLeft,
+                    ExpirationDate: updatedPackage.ExpirationDate,
+                    SerialNumber: updatedPackage.SerialNumber,
+                    LotNumber: updatedPackage.LotNumber
                 ));
             }
         

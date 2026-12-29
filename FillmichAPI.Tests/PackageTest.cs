@@ -454,4 +454,45 @@ public sealed class PackageEndpointsTest
         }
     }
 
+    // Concurrent requests must not both consume from the same stale package count.
+    [TestMethod]
+    public async Task ConcurrentConsumeRequestsDoNotOverdrawPackage()
+    {
+        PackageResponse createdPackage = await CreateExamplePackageAsync();
+
+        // Prepare separate authenticated requests so the database operations can overlap.
+        async Task<HttpResponseMessage> SendConsumeRequestAsync()
+        {
+            using var request = new HttpRequestMessage(
+                HttpMethod.Post,
+                $"/package/{createdPackage.Id}/consume");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+            request.Content = JsonContent.Create(new ConsumeRequest(Amount: 6));
+            return await _client!.SendAsync(request);
+        }
+
+        HttpResponseMessage[] responses = await Task.WhenAll(
+            SendConsumeRequestAsync(),
+            SendConsumeRequestAsync());
+
+        using HttpResponseMessage firstResponse = responses[0];
+        using HttpResponseMessage secondResponse = responses[1];
+        Assert.AreEqual(1, responses.Count(response => response.IsSuccessStatusCode));
+        Assert.AreEqual(1, responses.Count(response =>
+            response.StatusCode == System.Net.HttpStatusCode.BadRequest));
+
+        // Verify that only one six-unit decrement was applied to the original count of ten.
+        using var getRequest = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"/package/{createdPackage.Id}");
+        getRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _userAccessToken);
+        using HttpResponseMessage getResponse = await _client!.SendAsync(getRequest);
+        getResponse.EnsureSuccessStatusCode();
+
+        PackageResponse? updatedPackage =
+            await getResponse.Content.ReadFromJsonAsync<PackageResponse>();
+        Assert.IsNotNull(updatedPackage);
+        Assert.AreEqual(4, updatedPackage.CountLeft);
+    }
+
 }

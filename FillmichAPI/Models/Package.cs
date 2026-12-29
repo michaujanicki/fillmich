@@ -58,21 +58,7 @@ public class Package
         FullCount = fullCount;
         CountLeft = countLeft;
     }
-
-    public int Consume(int consumed)
-    {
-        if (consumed <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(consumed), consumed, "Consumed must be a positive integer.");
-        }
-        if (consumed > CountLeft)
-        {
-            throw new ArgumentOutOfRangeException(nameof(consumed), consumed, "Consumed cannot be greater than CountLeft.");
-        }
-        CountLeft -= consumed;
-        return CountLeft;
-    }
-
+    
     public DateOnly? ExpirationDate { get; set; } = null;
 
     public string? SerialNumber { get; set; } = null;
