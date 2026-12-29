@@ -5,6 +5,7 @@ using FillmichAPI.Data.Seeding;
 using FillmichAPI.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
+using Npgsql.EntityFrameworkCore.PostgreSQL;
 using Microsoft.EntityFrameworkCore;
 
 
@@ -16,23 +17,21 @@ public class Program
 
         Console.WriteLine("Initializing application...");
 
-        var provider = builder.Configuration["Database:Provider"] ?? "Sqlite";
+        var databaseUrl = builder.Configuration["DATABASE_URL"];
+        var provider = builder.Configuration["Database:Provider"]
+            ?? (string.IsNullOrWhiteSpace(databaseUrl) ? "Sqlite" : "Postgres");
         Console.WriteLine($"Using database provider: {provider}");
 
-        string connectionString;
-        if (sqliteFilePath is null)
+        string connectionString = provider.ToLowerInvariant() switch
         {
-            connectionString = builder.Configuration.GetConnectionString("Default")
-                ?? "Data Source=database.sqlite";
-        }
-        else
-        {
-            var sqliteConnectionStringBuilder = new SqliteConnectionStringBuilder
-            {
-                DataSource = sqliteFilePath
-            };
-            connectionString = sqliteConnectionStringBuilder.ToString();
-        }
+            "sqlite" => GetSqliteConnectionString(builder.Configuration, sqliteFilePath),
+            "postgres" => GetPostgresConnectionString(
+                builder.Configuration,
+                databaseUrl,
+                builder.Environment.IsDevelopment()),
+            _ => throw new InvalidOperationException(
+                $"Unsupported database provider '{provider}'.")
+        };
 
         builder.Services.AddDbContext<AppDbContext>(options =>
         {
@@ -46,14 +45,12 @@ public class Program
                             UnitOfMeasureSeeder.SeedAsync(context, cancellationToken));
                     break;
 
-                // Add the Npgsql EF Core package when you introduce PostgreSQL.
-                // case "postgres":
-                //     options.UseNpgsql(connectionString);
-                //     break;
-
-                default:
-                    throw new InvalidOperationException(
-                        $"Unsupported database provider '{provider}'.");
+                case "postgres":
+                    options.UseNpgsql(connectionString)
+                        .UseSeeding((context, _) => UnitOfMeasureSeeder.Seed(context))
+                        .UseAsyncSeeding((context, _, cancellationToken) =>
+                        UnitOfMeasureSeeder.SeedAsync(context, cancellationToken));
+                    break;
             }
         });
 
@@ -69,6 +66,76 @@ public class Program
         app.MapEndpoints();
 
         return app;
+    }
+
+    private static string GetSqliteConnectionString(
+        IConfiguration configuration,
+        string? sqliteFilePath)
+    {
+        if (sqliteFilePath is null)
+        {
+            return configuration.GetConnectionString("Default")
+                ?? "Data Source=database.sqlite";
+        }
+
+        var sqliteConnectionStringBuilder = new SqliteConnectionStringBuilder
+        {
+            DataSource = sqliteFilePath
+        };
+        return sqliteConnectionStringBuilder.ToString();
+    }
+
+    private static string GetPostgresConnectionString(
+        IConfiguration configuration,
+        string? databaseUrl,
+        bool isDevelopment)
+    {
+        if (!string.IsNullOrWhiteSpace(databaseUrl))
+        {
+            if (!Uri.TryCreate(databaseUrl, UriKind.Absolute, out var uri)
+                || (uri.Scheme != "postgres" && uri.Scheme != "postgresql"))
+            {
+                throw new InvalidOperationException(
+                    "DATABASE_URL must be a valid PostgreSQL URL.");
+            }
+
+            var credentials = uri.UserInfo.Split(':', 2);
+            var databaseName = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/'));
+            if (credentials.Length != 2
+                || string.IsNullOrWhiteSpace(credentials[0])
+                || string.IsNullOrWhiteSpace(databaseName))
+            {
+                throw new InvalidOperationException(
+                    "DATABASE_URL must include a username, password, and database name.");
+            }
+
+            var connectionStringBuilder = new Npgsql.NpgsqlConnectionStringBuilder
+            {
+                Host = uri.Host,
+                Port = uri.IsDefaultPort ? 5432 : uri.Port,
+                Database = databaseName,
+                Username = Uri.UnescapeDataString(credentials[0]),
+                Password = Uri.UnescapeDataString(credentials[1]),
+                SslMode = isDevelopment ? Npgsql.SslMode.Disable : Npgsql.SslMode.Require
+            };
+            return connectionStringBuilder.ConnectionString;
+        }
+
+        var connectionString = configuration.GetConnectionString("Default")
+            ?? throw new InvalidOperationException(
+                "PostgreSQL is selected but no DATABASE_URL or ConnectionStrings:Default is configured.");
+
+        if (!isDevelopment)
+        {
+            return connectionString;
+        }
+
+        var developmentConnectionStringBuilder =
+            new Npgsql.NpgsqlConnectionStringBuilder(connectionString)
+            {
+                SslMode = Npgsql.SslMode.Disable
+            };
+        return developmentConnectionStringBuilder.ConnectionString;
     }
 
     public static void Main(string[] args) => CreateApp(args).Run();
