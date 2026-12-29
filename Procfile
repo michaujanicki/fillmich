@@ -1,2 +1,2 @@
-web: cd FillmichAPI/bin/publish && dotnet FillmichAPI.dll
-release: cd FillmichAPI/bin/publish && dotnet FillmichAPI.dll --migrate
+web: cd FillmichAPI/bin/publish && ./FillmichAPI --urls http://*:$PORT
+release: cd FillmichAPI/bin/publish && ./FillmichAPI --migrate

@@ -46,6 +46,22 @@ public sealed class ProgramDatabaseConfigurationTests
     }
 
     [TestMethod]
+    public async Task CreateApp_MigrationModeDoesNotRequireJwtKey()
+    {
+        await using var app = Program.CreateApp(
+        [
+            "--Database:Provider=Postgres",
+            "--environment=Production",
+            "--DATABASE_URL=postgres://user:password@db.example.com:5432/fillmich"
+        ],
+        migrationMode: true);
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        Assert.AreEqual("Npgsql.EntityFrameworkCore.PostgreSQL", db.Database.ProviderName);
+    }
+
+    [TestMethod]
     public async Task CreateApp_DisablesSslForDatabaseUrlInDevelopment()
     {
         await using var app = Program.CreateApp(

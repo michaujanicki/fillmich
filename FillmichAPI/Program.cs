@@ -13,7 +13,10 @@ using Microsoft.EntityFrameworkCore;
 
 public class Program
 {
-    public static WebApplication CreateApp(string[] args, string? sqliteFilePath = null)
+    public static WebApplication CreateApp(
+        string[] args,
+        string? sqliteFilePath = null,
+        bool migrationMode = false)
     {
         var builder = WebApplication.CreateBuilder(args);
 
@@ -82,19 +85,25 @@ public class Program
         });
 
         builder.Services.AddScoped<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
-        builder.Services.AddJwtAuthentication(builder.Configuration);
+        if (!migrationMode)
+        {
+            builder.Services.AddJwtAuthentication(builder.Configuration);
+        }
 
         var app = builder.Build();
 
-        app.UseAuthentication();
-        app.UseAuthorization();
+        if (!migrationMode)
+        {
+            app.UseAuthentication();
+            app.UseAuthorization();
 
-        app.MapAuthEndpoints();
-        app.MapEndpoints();
+            app.MapAuthEndpoints();
+            app.MapEndpoints();
 
-        // Required for Heroku
-        app.UseForwardedHeaders();
-        app.UseHttpsRedirection();
+            // Required for Heroku
+            app.UseForwardedHeaders();
+            app.UseHttpsRedirection();
+        }
 
         return app;
     }
@@ -173,7 +182,7 @@ public class Program
     {
         var applyMigrations = args.Contains("--migrate", StringComparer.Ordinal);
         var appArgs = args.Where(argument => argument != "--migrate").ToArray();
-        var app = CreateApp(appArgs);
+        var app = CreateApp(appArgs, migrationMode: applyMigrations);
 
         if (applyMigrations)
         {

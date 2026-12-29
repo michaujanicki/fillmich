@@ -52,6 +52,6 @@ ASPNETCORE_ENVIRONMENT=Development dotnet run --project FillmichAPI --no-launch-
 
 ##### Run on Heroku
 
-Attach a Heroku Postgres database; Heroku provides `DATABASE_URL`, which selects PostgreSQL when `Database:Provider` is unset. The app requires SSL for this URL outside Development. Heroku does not use `launchSettings.json`; ASP.NET Core runs in Production by default when no environment variable is set. Set `Jwt__Key` as a Heroku Config Var. Never commit database credentials or signing keys.
+Attach a Heroku Postgres database; Heroku provides `DATABASE_URL`, which selects PostgreSQL when `Database:Provider` is unset. The app requires SSL for this URL outside Development. Heroku does not use `launchSettings.json`; ASP.NET Core runs in Production by default when no environment variable is set. Set `Jwt__Key` as a Heroku Config Var; the web process requires it even though the migration release process does not. Never commit database credentials or signing keys.
 
 The root `Procfile` defines a Heroku `release` process that applies EF Core migrations before the new web dynos start. Heroku runs it after building the slug, with app Config Vars (including `DATABASE_URL`) available. If the release command fails, the deployment is not promoted; check its logs rather than starting the web process against an unmigrated database.
