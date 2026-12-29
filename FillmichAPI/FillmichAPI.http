@@ -1,0 +1,193 @@
+@FillmichAPI_HostAddress = http://localhost:5186
+@token = paste-your-token-here
+POST {{FillmichAPI_HostAddress}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "studentJan@school.pl",
+  "firstName": "Jan",
+  "lastName": "Kowalski",
+  "password": "a-long-example-password"
+}
+
+### Log in with the same account
+POST {{FillmichAPI_HostAddress}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "studentJan@school.pl",
+  "password": "a-long-example-password"
+}
+
+### Get the account associated with the token
+GET {{FillmichAPI_HostAddress}}/auth/me
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### TODO
+### Change known password
+POST {{FillmichAPI_HostAddress}}/auth/change-password
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "oldPassword": "a-long-example-password",
+  "newPassword": "a-new-long-example-password"
+}
+
+### TODO - after email confirmation procedure implementation
+### Request password reset procedure
+POST {{FillmichAPI_HostAddress}}/auth/reset-password
+Content-Type: application/json
+
+{
+  "email": "studentJan@school.pl"
+}
+
+
+### TODO
+### Request email with confirmation token
+GET {{FillmichAPI_HostAddress}}/auth/confirm-email
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "email": "studentJan@school.pl"
+}
+### Confirm the email
+POST {{FillmichAPI_HostAddress}}/auth/confirm-email
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "email": "studentJan@school.pl",
+  "token": "paste-confirmation-token-here"
+}
+
+### Create or get existing product (requires a valid token)
+POST {{FillmichAPI_HostAddress}}/product
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "retailName": "Produkt testowy",
+  "activeIngredient": null
+}
+###
+@productId = 1
+
+GET {{FillmichAPI_HostAddress}}/product/{{productId}}
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Get list of available (both built-in and owned by user) units of measure. 
+
+GET {{FillmichAPI_HostAddress}}/unit-of-measure
+Authorization: Bearer {{token}}
+Accept: application/json
+
+
+### Get unit of measure by ID
+
+@unitOfMeasureId = 1
+GET {{FillmichAPI_HostAddress}}/unit-of-measure/{{unitOfMeasureId}}
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Create a new, user owned, unit of measure
+
+POST {{FillmichAPI_HostAddress}}/unit-of-measure
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "name": "Custom Unit",
+  "abbreviation": "CU"
+}
+
+### Update an existing unit of measure
+
+@unitOfMeasureId = 8
+PUT {{FillmichAPI_HostAddress}}/unit-of-measure/{{unitOfMeasureId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "name": "Updated Custom Unit",
+  "abbreviation": "UCU"
+}
+
+### Delete an existing unit of measure
+
+@unitOfMeasureId = 8
+DELETE {{FillmichAPI_HostAddress}}/unit-of-measure/{{unitOfMeasureId}}
+Authorization: Bearer {{token}}
+
+### Create new Package (must be referencing existing Product)
+### Attributes set (productId, expirationDate, serialNumber, lotNumber) must be unique
+
+@productId = 1
+@unitOfMeasureId = 1
+POST {{FillmichAPI_HostAddress}}/package
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "productId": {{productId}},
+  "unitOfMeasureId": {{unitOfMeasureId}},
+  "fullCount": 100,
+  "countLeft": 100,
+  "expirationDate": "2026-12-31",
+  "serialNumber": "SN123456789",
+  "lotNumber": "LOT987654321"
+}
+
+### Get a list of all owned Packages - returns empty list if user has no packages
+
+GET {{FillmichAPI_HostAddress}}/package
+Authorization: Bearer {{token}}
+
+### Get package by ID
+
+@packageId = 1
+
+GET {{FillmichAPI_HostAddress}}/package/{{packageId}}
+Authorization: Bearer {{token}}
+
+### Update Package - returns updated Package object if successful
+
+@packageId = 2
+@productId = 1
+
+PUT {{FillmichAPI_HostAddress}}/package/{{packageId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "productId": {{productId}},
+  "unitOfMeasureId": {{unitOfMeasureId}},
+  "fullCount": 80,
+  "countLeft": 80,
+  "expirationDate": "2027-12-31",
+  "serialNumber": "SN123456789",
+  "lotNumber": "LOT987654321"
+}
+
+### Delete Package
+@packageId = 2
+
+DELETE  {{FillmichAPI_HostAddress}}/package/{{packageId}}
+Authorization: Bearer {{token}}
+
+### Consume - decrease countLeft by a defined count
+
+@packageId = 2
+POST {{FillmichAPI_HostAddress}}/package/{{packageId}}/consume
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "amount": 3
+}
+
+###
