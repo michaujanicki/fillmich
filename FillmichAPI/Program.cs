@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Http;
 using FillmichAPI;
 using FillmichAPI.Auth;
 using FillmichAPI.Data;
@@ -16,6 +18,7 @@ public class Program
         var builder = WebApplication.CreateBuilder(args);
 
         Console.WriteLine("Initializing application...");
+        var isHeroku = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DYNO"));
 
         var databaseUrl = builder.Configuration["DATABASE_URL"];
         var provider = builder.Configuration["Database:Provider"]
@@ -38,6 +41,9 @@ public class Program
             switch (provider.ToLowerInvariant())
             {
                 case "sqlite":
+                    if (isHeroku)
+                    throw new InvalidOperationException(
+                        "Something went wrong. Heroku deployment should not use SQLite. Please check your configuration.");
                     // Seeding according to docs: https://learn.microsoft.com/en-us/ef/core/modeling/data-seeding
                     options.UseSqlite(connectionString)
                         .UseSeeding((context, _) => UnitOfMeasureSeeder.Seed(context))
@@ -54,6 +60,27 @@ public class Program
             }
         });
 
+        // Required for Heroku
+        builder.Services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            if (isHeroku)
+            {
+                options.KnownIPNetworks.Clear();
+                options.KnownProxies.Clear();
+            }
+        });
+
+        // Required for Heroku
+        builder.Services.AddHttpsRedirection(options =>
+        {
+            if (isHeroku)
+            {
+                options.RedirectStatusCode = StatusCodes.Status308PermanentRedirect;
+                options.HttpsPort = 443;
+            }
+        });
+
         builder.Services.AddScoped<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
         builder.Services.AddJwtAuthentication(builder.Configuration);
 
@@ -64,6 +91,10 @@ public class Program
 
         app.MapAuthEndpoints();
         app.MapEndpoints();
+
+        // Required for Heroku
+        app.UseForwardedHeaders();
+        app.UseHttpsRedirection();
 
         return app;
     }
