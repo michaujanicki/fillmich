@@ -150,4 +150,54 @@ public sealed class AuthTest
         Assert.AreEqual(registrationRequest.FirstName, currentUser.FirstName);
         Assert.AreEqual(registrationRequest.LastName, currentUser.LastName);
     }
+
+    [TestMethod]
+    public async Task ChangePasswordAllowsLoginWithNewPasswordOnly()
+    {
+        var client = _client
+            ?? throw new InvalidOperationException("The test client was not initialized.");
+        const string oldPassword = "a-long-example-password";
+        const string newPassword = "another-long-example-password";
+        var email = $"jan-{Guid.NewGuid():N}@example.test";
+
+        var registrationRequest = new RegisterRequest(
+            Email: email,
+            Password: oldPassword,
+            FirstName: "Jan",
+            LastName: "Kowalski");
+        using var registrationResponse = await client.PostAsJsonAsync(
+            "/auth/register",
+            registrationRequest);
+        Assert.IsTrue(registrationResponse.IsSuccessStatusCode, "Registration failed.");
+
+        using var loginResponse = await client.PostAsJsonAsync(
+            "/auth/login",
+            new LoginRequest(email, oldPassword));
+        Assert.AreEqual(System.Net.HttpStatusCode.OK, loginResponse.StatusCode);
+        var login = await loginResponse.Content.ReadFromJsonAsync<LoginResponse>()
+            ?? throw new AssertFailedException("Expected the login response to contain a token.");
+
+        using var changePasswordRequest = new HttpRequestMessage(
+            HttpMethod.Post,
+            "/auth/change-password")
+        {
+            Content = JsonContent.Create(new PasswordChangeRequest(oldPassword, newPassword))
+        };
+        changePasswordRequest.Headers.Authorization =
+            new AuthenticationHeaderValue(login.TokenType, login.AccessToken);
+        using var changePasswordResponse = await client.SendAsync(changePasswordRequest);
+        Assert.IsTrue(changePasswordResponse.IsSuccessStatusCode, "Change password request failed.");
+
+        using var oldPasswordLoginResponse = await client.PostAsJsonAsync(
+            "/auth/login",
+            new LoginRequest(email, oldPassword));
+            Assert.AreEqual(
+                System.Net.HttpStatusCode.Unauthorized,
+                oldPasswordLoginResponse.StatusCode);
+
+        using var newPasswordLoginResponse = await client.PostAsJsonAsync(
+            "/auth/login",
+            new LoginRequest(email, newPassword));
+        Assert.IsTrue(newPasswordLoginResponse.IsSuccessStatusCode, "Login with new password failed.");
+    }
 }

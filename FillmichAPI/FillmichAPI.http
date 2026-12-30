@@ -24,7 +24,6 @@ GET {{FillmichAPI_HostAddress}}/auth/me
 Accept: application/json
 Authorization: Bearer {{token}}
 
-### TODO
 ### Change known password
 POST {{FillmichAPI_HostAddress}}/auth/change-password
 Content-Type: application/json

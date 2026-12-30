@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using FillmichAPI.Auth.Contracts;
+using FillmichAPI.Auth.Services;
 using FillmichAPI.Data;
 using FillmichAPI.Models;
 using FillmichAPI.Services;
@@ -15,11 +16,13 @@ public static class AuthEndpoints
 {
     public static void MapAuthEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapPost("/auth/register", async (
+        endpoints.MapPost("/auth/register",
+            async (
             RegisterRequest request,
             AppDbContext db,
             IPasswordHasher<AppUser> passwordHasher,
-            CancellationToken cancellationToken) =>
+            CancellationToken cancellationToken
+        ) =>
         {
             var email = request.Email;
             if (string.IsNullOrWhiteSpace(email))
@@ -35,10 +38,11 @@ public static class AuthEndpoints
 
             var lastName = request.LastName;
 
-            if (string.IsNullOrWhiteSpace(request.Password) ||
-                request.Password.Length is < 12 or > 128)
+            string? passwordValidationError = PasswordValidator.ReasonInvalid(request.Password);
+            
+            if (passwordValidationError is not null)
             {
-                return Results.BadRequest("Password must be between 12 and 128 characters.");
+                return Results.BadRequest(passwordValidationError);
             }
 
             if (await db.Users.AnyAsync(user => user.Email == email, cancellationToken))
@@ -57,12 +61,14 @@ public static class AuthEndpoints
             return Results.Ok(createdUser);
         });
 
-        endpoints.MapPost("/auth/login", async (
+        endpoints.MapPost("/auth/login", 
+            async (
             LoginRequest request,
             AppDbContext db,
             IPasswordHasher<AppUser> passwordHasher,
             JwtSettings jwtSettings,
-            CancellationToken cancellationToken) =>
+            CancellationToken cancellationToken
+        ) =>
         {
             var email = request.Email;
             if (string.IsNullOrWhiteSpace(email)) // TODO: DRY
@@ -106,10 +112,12 @@ public static class AuthEndpoints
             return Results.Ok(new LoginResponse(accessToken, "Bearer", expiresAt));
         });
 
-        endpoints.MapGet("/auth/me", async (
+        endpoints.MapGet("/auth/me",
+            async (
             ClaimsPrincipal tokenClaims,
             AppDbContext db,
-            CancellationToken cancellationToken) =>
+            CancellationToken cancellationToken
+        ) =>
         {
             AppUser account = null!;
             try {account = await AuthHelpers.GetUserAsync(tokenClaims, db);}
@@ -126,5 +134,47 @@ public static class AuthEndpoints
             return TypedResults.Ok(accountResponse);
         })
         .RequireAuthorization();
+
+        endpoints.MapPost("/auth/change-password",
+            async (
+                PasswordChangeRequest request,
+                ClaimsPrincipal tokenClaims,
+                AppDbContext db,
+                IPasswordHasher<AppUser> passwordHasher,
+                CancellationToken cancellationToken
+            ) =>
+            {
+
+                AppUser user = null!;
+                try {user = await AuthHelpers.GetUserAsync(tokenClaims, db);}
+                catch (InvalidOperationException) {return Results.Unauthorized();}
+
+                if (passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.OldPassword)
+                    == PasswordVerificationResult.Failed)
+                {
+                    return Results.BadRequest("Old password is incorrect.");
+                }
+
+                string? passwordValidationError = PasswordValidator.ReasonInvalid(request.NewPassword);
+            
+                if (passwordValidationError is not null)
+                {
+                    return Results.BadRequest(passwordValidationError);
+                }
+
+                try
+                {
+                    user.PasswordHash = passwordHasher.HashPassword(user, request.NewPassword);
+                    await db.SaveChangesAsync(cancellationToken);
+                }
+                catch (DbUpdateException)
+                {
+                    return Results.StatusCode(500);
+                }
+
+                return Results.Ok();
+
+            }
+        ).RequireAuthorization();
     }
 }
